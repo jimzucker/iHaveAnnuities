@@ -195,9 +195,10 @@ void main() {
     });
 
     test('the new columns come last, after Inception', () {
-      expect(headers.sublist(headers.length - 7), [
-        'Inception', 'Broker', 'Broker Fee', 'Fees to Date Entered (\$000)', 'Fees Entered As Of',
-        'Fees to Date (\$000)', 'P/L (\$000)',
+      expect(headers.sublist(headers.length - 8), [
+        'Inception', 'Broker', 'Broker Fee', 'Fees to Date Entered (\$000)',
+        'Fees Entered As Of', 'Fees to Date (\$000)', 'Fees % of Gains',
+        'P/L (\$000)',
       ]);
     });
 
@@ -647,11 +648,11 @@ void main() {
 
     int plCol() => PortfolioTable.columnLabels(cs).indexOf('P/L');
 
-    test('Fees to Date then P/L sit right after Unrealized \$', () {
+    test('Fees to Date, Fees % of Gains, P/L follow Unrealized \$', () {
       final labels = PortfolioTable.columnLabels(cs);
       const at = PortfolioStore.firstNewColumn;
-      expect(labels.sublist(at - 1, at + PortfolioStore.newColumns),
-          ['Unrealized \$', 'Fees to Date', 'P/L']);
+      expect(labels.sublist(at - 1, at + 3),
+          ['Unrealized \$', 'Fees to Date', 'Fees % of Gains', 'P/L']);
       // The default sort is still Index Gain, as before these were added.
       expect(labels[PortfolioStore.defaultSortColumn], 'Index Gain');
     });
@@ -679,7 +680,7 @@ void main() {
       await store.init();
       await store.setSort(plCol(), false);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('sortColumn.v2'), plCol());
+      expect(prefs.getInt('sortColumn.v3'), plCol());
       expect(prefs.getInt('sortColumn.v1'), 3); // older versions keep theirs
       final again = PortfolioStore();
       await again.init();
@@ -808,7 +809,8 @@ void main() {
           value: store, child: const MaterialApp(home: PortfolioScreen())));
       await tester.pumpAndSettle();
       expect(find.text('ACME'), findsOneWidget);
-      expect(find.text('—'), findsNWidgets(2)); // fee % and fees to date
+      // fee %, fees to date and fees % of gains
+      expect(find.text('—'), findsNWidgets(3));
     });
 
     testWidgets('the table shows P/L per row and in the TOTAL row',
@@ -924,6 +926,279 @@ void main() {
     });
   });
 
+  group('fees as % of gains', () {
+    // _h: realized 20, unrealized +5% on 120 = 6 → gains 26.
+    final asOf = DateTime(2028, 1, 1); // 2 years at 1.2 = 2.4 in fees
+    final cs = ColorScheme.fromSeed(seedColor: Colors.blue);
+
+    test('is fees to date ÷ (realized + unrealized)', () {
+      expect(_h(fee: 0.01).brokerFeesPctOfGains(asOf), closeTo(2.4 / 26, 1e-12));
+    });
+
+    test('uses fees entered by hand too', () {
+      final h = Holding.fromJson({
+        ..._h().toJson(),
+        'brokerFeesPaidK': 1.3,
+        'brokerFeesPaidAsOf': asOf.toIso8601String(),
+      });
+      expect(h.brokerFeesPctOfGains(asOf), closeTo(0.05, 1e-12));
+    });
+
+    test('is blank with no fees, or with no gain', () {
+      expect(_h().brokerFeesPctOfGains(asOf), isNull);
+      // Realized 0 and the index at the strike → no gain.
+      final flat = Holding.fromJson({
+        ..._h(fee: 0.01, realized: 0).toJson(),
+        'currentLevel': 100.0,
+      });
+      expect(flat.realized + flat.projGainDollarsK, 0);
+      expect(flat.brokerFeesPctOfGains(asOf), isNull);
+    });
+
+    test('groups and the total divide total fees by total gains', () {
+      final hs = [_h(fee: 0.01), _h(realized: 0)]; // gains 26 and 5
+      final agg = BandAggregates.of(hs, asOf: asOf);
+      expect(agg.feesPctOfGains, closeTo(2.4 / 31, 1e-12));
+      expect(BandAggregates.of([_h()], asOf: asOf).feesPctOfGains, isNull);
+      final noGain = Holding.fromJson({
+        ..._h(fee: 0.01, realized: 0).toJson(),
+        'currentLevel': 100.0,
+      });
+      expect(BandAggregates.of([noGain], asOf: asOf).feesPctOfGains, isNull);
+    });
+
+    test('the column sits between Fees to Date and P/L', () {
+      final labels = PortfolioTable.columnLabels(cs);
+      const at = PortfolioStore.pctOfGainsColumn;
+      expect(labels.sublist(at - 1, at + 2),
+          ['Fees to Date', 'Fees % of Gains', 'P/L']);
+    });
+
+    // The column order 1.7.1 and 1.7.2 saved sort positions against.
+    const v2Labels = [
+      'Issuer', 'Type', 'Index', 'Protection', 'Initial', 'Realized',
+      'Unrealized \$', 'Fees to Date', 'P/L', 'Total Value', 'Return %',
+      'Unrealized %', 'Index Gain', 'Yield', 'Next Reset', 'Days to Reset',
+      'Maturity', 'Days to Maturity', 'CAP', 'Part.', 'Floor', 'Strike',
+      'Reset Freq', 'Start Date', 'Last Reset', 'Inception', 'Broker', 'Fee %',
+    ];
+    for (final (old, name) in v2Labels.indexed) {
+      test('a sort saved by 1.7.1/1.7.2 on "$name" still sorts by "$name"',
+          () async {
+        SharedPreferences.setMockInitialValues(
+            {'sortColumn.v2': old, 'sortColumn.v1': 0});
+        final store = PortfolioStore();
+        await store.init();
+        expect(PortfolioTable.columnLabels(cs)[store.sortColumn], name);
+      });
+    }
+
+    test('sorting by it orders groups by their share', () async {
+      final store = PortfolioStore()
+        ..debugSeed([
+          _h(issuer: 'A', broker: 'LOW', fee: 0.001),
+          _h(issuer: 'B', broker: 'HIGH', fee: 0.02),
+        ], _market);
+      await store.setGroupBy('Broker');
+      await store.setSort(PortfolioStore.pctOfGainsColumn, false);
+      expect(
+          PortfolioTable.orderedHoldings(store, _market.asOf, cs)
+              .map((h) => h.broker)
+              .toList(),
+          ['HIGH', 'LOW']);
+    });
+
+    testWidgets('the table shows it per row and in the TOTAL row',
+        (tester) async {
+      tester.view.physicalSize = const Size(3600, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final h = _h(issuer: 'A', broker: 'ACME', fee: 0.01);
+      final store = PortfolioStore()..debugSeed([h], _market);
+      await store.setHideSummary(true);
+      await tester.pumpWidget(ChangeNotifierProvider.value(
+          value: store, child: const MaterialApp(home: PortfolioScreen())));
+      await tester.pumpAndSettle();
+      expect(find.text('Fees % of Gains'), findsOneWidget);
+      // One holding → the row and the TOTAL show the same share.
+      expect(find.text(pct(h.brokerFeesPctOfGains(_market.asOf)!)),
+          findsNWidgets(2));
+    });
+
+    testWidgets('the detail page shows it just left of P/L', (tester) async {
+      tester.view.physicalSize = const Size(1400, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final h = _h(broker: 'ACME', fee: 0.01);
+      final store = PortfolioStore(
+          client: MockClient((_) async => http.Response('x', 500)))
+        ..debugSeed([h], _market);
+      addTearDown(store.dispose);
+      await tester.pumpWidget(ChangeNotifierProvider.value(
+        value: store,
+        child: MaterialApp(home: HoldingDetail(holding: store.holdings.single)),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text(pct(h.brokerFeesPctOfGains(_market.asOf)!)),
+          findsOneWidget);
+      double x(String t) => tester.getTopLeft(find.text(t).first).dx;
+      expect(x('Fees to Date'), lessThan(x('Fees % of Gains')));
+      expect(x('Fees % of Gains'), lessThan(x('P/L')));
+    });
+
+    testWidgets('the detail page shows a dash when there is no gain',
+        (tester) async {
+      tester.view.physicalSize = const Size(1400, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final h = Holding.fromJson({
+        ..._h(fee: 0.01, realized: 0).toJson(),
+        'currentLevel': 100.0,
+      });
+      final store = PortfolioStore(
+          client: MockClient((_) async => http.Response('x', 500)))
+        ..debugSeed([h], Market(asOf: DateTime(2026, 6, 12), spx: 100, ndx: 1, rut: 1));
+      addTearDown(store.dispose);
+      await tester.pumpWidget(ChangeNotifierProvider.value(
+        value: store,
+        child: MaterialApp(home: HoldingDetail(holding: store.holdings.single)),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Fees % of Gains'), findsOneWidget);
+      expect(find.text('—'), findsOneWidget);
+    });
+
+    for (final withGain in [true, false]) {
+      testWidgets(
+          'phone cards show it${withGain ? '' : ' (a dash with no gain)'} '
+          'and fit at 400px', (tester) async {
+        tester.view.physicalSize = const Size(400, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final h = withGain
+            ? _h(broker: 'A LONG BROKER NAME', fee: 0.01)
+            : Holding.fromJson({
+                ..._h(broker: 'ACME', fee: 0.01, realized: 0).toJson(),
+                'currentLevel': 100.0,
+              });
+        final store = PortfolioStore()
+          ..debugSeed([h],
+              Market(asOf: DateTime(2026, 6, 12), spx: withGain ? 105 : 100, ndx: 1, rut: 1));
+        await store.setHideSummary(true);
+        await tester.pumpWidget(ChangeNotifierProvider.value(
+            value: store, child: const MaterialApp(home: PortfolioScreen())));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Fees % of Gains'), findsOneWidget);
+        if (withGain) {
+          expect(find.text(pct(h.brokerFeesPctOfGains(DateTime(2026, 6, 12))!)),
+              findsOneWidget);
+        } else {
+          expect(find.text('—'), findsOneWidget);
+        }
+      });
+    }
+
+    test('the data export has it per row and in TOTAL; import ignores it', () {
+      final hs = [_h(issuer: 'A', broker: 'ACME', fee: 0.01), _h(issuer: 'B')];
+      final bytes = writeTracker(hs,
+          asOf: asOf, prices: const {'SPX': 105, 'NDX': 1, 'RUT': 1});
+      final rows = XlsxReader.decode(bytes)['Annuity Tracker']!;
+      final hi = rows.indexWhere((r) => r.contains('Issuer'));
+      final col = rows[hi].indexOf('Fees % of Gains');
+      expect(rows[hi + 1][col], closeTo(2.4 / 26, 1e-12));
+      expect(col < rows[hi + 2].length ? rows[hi + 2][col] : null, isNull);
+      final total = rows.firstWhere((r) => r.isNotEmpty && r.first == 'TOTAL');
+      expect(total[col], closeTo(2.4 / (26 + 26), 1e-12));
+      // Re-import gives the same holdings, so the same share.
+      final back = parseTracker(bytes);
+      expect(back[0].brokerFeesPctOfGains(asOf), closeTo(2.4 / 26, 1e-12));
+      expect(back[0].brokerFeesPaidK, isNull); // not read as entered fees
+    });
+
+    test('the data export TOTAL is blank with no fees', () {
+      final rows = XlsxReader.decode(writeTracker([_h()],
+          asOf: asOf,
+          prices: const {'SPX': 105, 'NDX': 1, 'RUT': 1}))['Annuity Tracker']!;
+      final hi = rows.indexWhere((r) => r.contains('Issuer'));
+      final col = rows[hi].indexOf('Fees % of Gains');
+      final total = rows.firstWhere((r) => r.isNotEmpty && r.first == 'TOTAL');
+      expect(col < total.length ? total[col] : null, isNull);
+    });
+
+    test('a 1.7.2 data export (no Fees % of Gains column) still imports', () {
+      final excel = Excel.createExcel();
+      final sh = excel[excel.getDefaultSheet()!];
+      // The 1.7.2 broker columns, ending at P/L.
+      sh.appendRow([
+        for (final c in const [
+          'Issuer', 'Start Date', 'Maturity', 'Broker', 'Broker Fee',
+          'Fees to Date Entered (\$000)', 'Fees Entered As Of',
+          'Fees to Date (\$000)', 'P/L (\$000)',
+        ])
+          TextCellValue(c)
+      ]);
+      sh.appendRow([
+        TextCellValue('OLD'),
+        DateCellValue(year: 2026, month: 1, day: 1),
+        DateCellValue(year: 2030, month: 1, day: 1),
+        TextCellValue('ACME'),
+        DoubleCellValue(0.006),
+        DoubleCellValue(1.9),
+        DateCellValue(year: 2027, month: 1, day: 1),
+        DoubleCellValue(-99), // worked out: ignored
+        DoubleCellValue(-99), // worked out: ignored
+      ]);
+      final h = parseTracker(excel.encode()!).single;
+      expect(h.broker, 'ACME');
+      expect(h.brokerFee, 0.006);
+      expect(h.brokerFeesPaidK, 1.9);
+      final d = h.brokerFeesPaidAsOf!;
+      expect([d.year, d.month, d.day], [2027, 1, 1]);
+    });
+
+    test('the report has it per row, per group, in TOTAL and the summary', () {
+      final hs = [_h(issuer: 'A', broker: 'ACME', fee: 0.01), _h(issuer: 'B')];
+      final rows = XlsxReader.decode(writeReport(hs,
+          asOf: asOf,
+          generatedOn: asOf,
+          groupBy: 'Broker',
+          groupValueOf: (h) =>
+              h.broker.isEmpty ? 'No broker' : h.broker))['Portfolio Report']!;
+      final head = rows.firstWhere((r) => r.contains('Unrealized \$'));
+      final col = head.indexOf('Fees % of Gains');
+      Object? at(List<Object?> r) => col < r.length ? r[col] : null;
+      final a = rows.firstWhere((r) => r.isNotEmpty && r.first == 'A');
+      final b = rows.firstWhere((r) => r.isNotEmpty && r.first == 'B');
+      expect(at(a), closeTo(2.4 / 26, 1e-12));
+      expect(at(b), isNull);
+      final acme = rows.firstWhere(
+          (r) => r.isNotEmpty && r.first.toString().startsWith('ACME'));
+      expect(at(acme), closeTo(2.4 / 26, 1e-9));
+      final none = rows.firstWhere(
+          (r) => r.isNotEmpty && r.first.toString().startsWith('No broker'));
+      expect(at(none), isNull);
+      final total = rows.firstWhere((r) => r.isNotEmpty && r.first == 'TOTAL');
+      expect(at(total), closeTo(2.4 / 52, 1e-9));
+      final summary =
+          rows.firstWhere((r) => r.isNotEmpty && r.first == 'Fees to Date');
+      expect(summary[2], closeTo(2.4 / 52, 1e-9));
+      expect(summary[3], 'of gains');
+    });
+
+    test('the report summary has no share when there is no gain', () {
+      final flat = Holding.fromJson({
+        ..._h(fee: 0.01, realized: 0).toJson(),
+        'currentLevel': 100.0,
+      });
+      final rows = XlsxReader.decode(writeReport([flat],
+          asOf: asOf, generatedOn: asOf))['Portfolio Report']!;
+      final summary =
+          rows.firstWhere((r) => r.isNotEmpty && r.first == 'Fees to Date');
+      expect(summary.length > 2 ? summary[2] : null, isNull);
+    });
+  });
+
   group('report export', () {
     final asOf = DateTime(2028, 1, 1);
     final hs = [
@@ -939,8 +1214,10 @@ void main() {
       final head = rows.firstWhere((r) => r.contains('Unrealized \$'));
       final names = head.whereType<String>().toList();
       final u = names.indexOf('Unrealized \$');
-      expect(names.sublist(u, u + 4),
-          ['Unrealized \$', 'Fees to Date', 'P/L', 'Projected Value']);
+      expect(names.sublist(u, u + 5), [
+        'Unrealized \$', 'Fees to Date', 'Fees % of Gains', 'P/L',
+        'Projected Value'
+      ]);
       expect(names.sublist(names.length - 2), ['Broker', 'Fee %']);
     });
 

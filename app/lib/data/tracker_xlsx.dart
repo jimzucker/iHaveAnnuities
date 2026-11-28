@@ -55,7 +55,8 @@ const headers = <String>[
   'Fees to Date Entered (\$000)', // AB — typed in by hand; optional
   'Fees Entered As Of', // AC — the date the entered fees are correct for
   'Fees to Date (\$000)', // AD — derived: broker fees so far, negative
-  'P/L (\$000)', // AE — derived: realized + unrealized − broker fees so far
+  'Fees % of Gains', // AE — derived: fees to date ÷ (realized + unrealized)
+  'P/L (\$000)', // AF — derived: realized + unrealized − broker fees so far
 ];
 
 /// Numeric sentinel for an uncapped CAP column (= 999%).
@@ -274,7 +275,10 @@ List<int> writeTracker(
       x.hasBrokerFees
           ? DoubleCellValue(-x.brokerFeesToDateK(asOf, history))
           : null, // AD Fees to Date (negative)
-      DoubleCellValue(x.profitLossK(asOf, history)), // AE P/L
+      x.brokerFeesPctOfGains(asOf, history) == null
+          ? null
+          : DoubleCellValue(x.brokerFeesPctOfGains(asOf, history)!), // AE
+      DoubleCellValue(x.profitLossK(asOf, history)), // AF P/L
     ]);
   }
 
@@ -288,10 +292,15 @@ List<int> writeTracker(
   total[6] = DoubleCellValue(totRealized); // G Realized
   total[7] = DoubleCellValue(totProjValue); // H Proj Value
   total[8] = DoubleCellValue(totProjValue - totInitial - totRealized); // I Proj $ Gain (unrealized)
-  total[headers.length - 2] = DoubleCellValue(-holdings.fold(
-      0.0, (a, h) => a + h.brokerFeesToDateK(asOf, history))); // AD Fees to Date
+  final totFees =
+      holdings.fold(0.0, (a, h) => a + h.brokerFeesToDateK(asOf, history));
+  final totGains = totRealized + (totProjValue - totInitial - totRealized);
+  total[headers.length - 3] = DoubleCellValue(-totFees); // AD Fees to Date
+  if (totFees != 0 && totGains > 0) {
+    total[headers.length - 2] = DoubleCellValue(totFees / totGains); // AE
+  }
   total[headers.length - 1] = DoubleCellValue(
-      holdings.fold(0.0, (a, h) => a + h.profitLossK(asOf, history))); // AE P/L
+      holdings.fold(0.0, (a, h) => a + h.profitLossK(asOf, history))); // AF P/L
   s.appendRow(total);
 
   _styleTracker(s, holdings.length);
@@ -311,7 +320,7 @@ void _styleTracker(Sheet s, int nRows) {
   final byHeader = <String, NumFormat>{
     'Initial (\$000)': curF, 'Realized (\$000)': curF, 'P/L (\$000)': curF,
     'Fees to Date Entered (\$000)': curF, 'Fees Entered As Of': dateF,
-    'Fees to Date (\$000)': curF,
+    'Fees to Date (\$000)': curF, 'Fees % of Gains': pctF,
     'Proj Value @ Reset (\$000)': curF, 'Proj \$ Gain @ Reset (\$000)': curF,
     'Proj Gain @ Reset': pctF, 'Index Gain %': pctF,
     'CAP': pctF, 'Part.': pctF, 'Floor': pctF, 'Broker Fee': pctF,
