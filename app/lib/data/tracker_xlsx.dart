@@ -56,6 +56,7 @@ const headers = <String>[
   'Fees Entered As Of', // AC — the date the entered fees are correct for
   'Fees to Date (\$000)', // AD — derived: broker fees so far, negative
   'P/L (\$000)', // AE — derived: realized + unrealized − broker fees so far
+  'Fees % of Gains', // AF — derived: fees to date ÷ (realized + unrealized)
 ];
 
 /// Numeric sentinel for an uncapped CAP column (= 999%).
@@ -275,6 +276,9 @@ List<int> writeTracker(
           ? DoubleCellValue(-x.brokerFeesToDateK(asOf, history))
           : null, // AD Fees to Date (negative)
       DoubleCellValue(x.profitLossK(asOf, history)), // AE P/L
+      x.brokerFeesPctOfGains(asOf, history) == null
+          ? null
+          : DoubleCellValue(x.brokerFeesPctOfGains(asOf, history)!), // AF
     ]);
   }
 
@@ -288,9 +292,14 @@ List<int> writeTracker(
   total[6] = DoubleCellValue(totRealized); // G Realized
   total[7] = DoubleCellValue(totProjValue); // H Proj Value
   total[8] = DoubleCellValue(totProjValue - totInitial - totRealized); // I Proj $ Gain (unrealized)
-  total[headers.length - 2] = DoubleCellValue(-holdings.fold(
-      0.0, (a, h) => a + h.brokerFeesToDateK(asOf, history))); // AD Fees to Date
-  total[headers.length - 1] = DoubleCellValue(
+  final totFees =
+      holdings.fold(0.0, (a, h) => a + h.brokerFeesToDateK(asOf, history));
+  final totGains = totRealized + (totProjValue - totInitial - totRealized);
+  total[headers.length - 3] = DoubleCellValue(-totFees); // AD Fees to Date
+  if (totFees != 0 && totGains > 0) {
+    total[headers.length - 1] = DoubleCellValue(totFees / totGains); // AF
+  }
+  total[headers.length - 2] = DoubleCellValue(
       holdings.fold(0.0, (a, h) => a + h.profitLossK(asOf, history))); // AE P/L
   s.appendRow(total);
 
@@ -311,7 +320,7 @@ void _styleTracker(Sheet s, int nRows) {
   final byHeader = <String, NumFormat>{
     'Initial (\$000)': curF, 'Realized (\$000)': curF, 'P/L (\$000)': curF,
     'Fees to Date Entered (\$000)': curF, 'Fees Entered As Of': dateF,
-    'Fees to Date (\$000)': curF,
+    'Fees to Date (\$000)': curF, 'Fees % of Gains': pctF,
     'Proj Value @ Reset (\$000)': curF, 'Proj \$ Gain @ Reset (\$000)': curF,
     'Proj Gain @ Reset': pctF, 'Index Gain %': pctF,
     'CAP': pctF, 'Part.': pctF, 'Floor': pctF, 'Broker Fee': pctF,

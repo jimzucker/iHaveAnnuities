@@ -61,6 +61,13 @@ class BandAggregates {
   /// Sum of each holding's broker fees so far.
   final double feesToDate;
 
+  /// Group fees ÷ group gains before fees (realized + unrealized). Null when
+  /// there are no fees or no gain.
+  double? get feesPctOfGains {
+    final gains = realized + unrealizedDollars;
+    return feesToDate == 0 || gains <= 0 ? null : feesToDate / gains;
+  }
+
   /// Null when there is no principal to divide by (an empty/zero group).
   final double? returnPct, unrealizedPct, indexGain;
 
@@ -184,6 +191,16 @@ class PortfolioTable extends StatelessWidget {
                     color: lossColor(h.profitLossK(a, history), cs)))),
             fixedWidth: 112,
             tooltip: 'Realized + Unrealized \$ − broker fees so far'),
+        // Broker fees so far as a share of the gains before fees.
+        _Col('Fees % of Gains', true,
+            (h, a) => h.brokerFeesPctOfGains(a, history) ?? double.infinity,
+            (h, a, _) {
+          final v = h.brokerFeesPctOfGains(a, history);
+          return _t(v == null ? '' : pct(v));
+        },
+            fixedWidth: 104,
+            tooltip: 'Fees to Date ÷ (Realized + Unrealized \$). Blank with no '
+                'fees or no gain'),
         // "Total Value" = value projected at the next reset (today's levels);
         // the export keeps the precise "Proj Value @ Reset" label.
         _Col('Total Value', true, (h, _) => h.projValueK,
@@ -277,7 +294,8 @@ class PortfolioTable extends StatelessWidget {
   /// + the monitored reset countdown). Full view shows everything.
   static const _coreLabels = <String>{
     'Issuer', 'Type', 'Index', 'Protection',
-    'Initial', 'Realized', 'Unrealized \$', 'P/L', 'Total Value', 'Return %',
+    'Initial', 'Realized', 'Unrealized \$', 'P/L', 'Fees % of Gains',
+    'Total Value', 'Return %',
     'Unrealized %', 'Index Gain', 'Yield', 'Next Reset', 'Days to Reset',
     'Broker', 'Fee %', 'Fees to Date',
   };
@@ -482,6 +500,7 @@ class PortfolioTable extends StatelessWidget {
       'Unrealized \$' => agg.unrealizedDollars,
       'P/L' => agg.profitLoss,
       'Fees to Date' => -agg.feesToDate,
+      'Fees % of Gains' => agg.feesPctOfGains,
       'Total Value' => agg.projValue,
       'Return %' => agg.returnPct,
       'Unrealized %' => agg.unrealizedPct,
@@ -578,6 +597,7 @@ class PortfolioTable extends StatelessWidget {
                 projGain: agg.unrealizedDollars,
                 profitLoss: agg.profitLoss,
                 feesToDate: agg.feesToDate,
+                feesPctOfGains: agg.feesPctOfGains,
                 returnPct: agg.returnPct,
                 unrealizedPct: agg.unrealizedPct,
                 indexGainW: agg.indexGain,
@@ -597,6 +617,7 @@ class PortfolioTable extends StatelessWidget {
       required double projGain,
       double profitLoss = 0,
       double feesToDate = 0,
+      double? feesPctOfGains,
       double? returnPct,
       double? unrealizedPct,
       double? indexGainW,
@@ -620,6 +641,8 @@ class PortfolioTable extends StatelessWidget {
           t = moneyK(-feesToDate);
           color = lossColor(-feesToDate, cs);
         }
+      case 'Fees % of Gains':
+        if (feesPctOfGains != null) t = pct(feesPctOfGains);
       case 'P/L':
         t = moneyK(profitLoss);
         color = gainColor(profitLoss, cs);
@@ -716,6 +739,11 @@ class PortfolioTable extends StatelessWidget {
                             ? '—'
                             : moneyK(-x.brokerFeesToDateK(asOf, store.resetHistory)),
                         cs),
+                    _meta('Fees % of Gains', () {
+                      final v =
+                          x.brokerFeesPctOfGains(asOf, store.resetHistory);
+                      return v == null ? '—' : pct(v);
+                    }(), cs),
                   ]),
                 ],
                 Align(

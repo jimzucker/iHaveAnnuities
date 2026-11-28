@@ -39,15 +39,26 @@ class PortfolioStore extends ChangeNotifier {
         biometric = biometric ?? defaultBiometric();
 
   static const _key = 'portfolio.v1';
-  // v2: Fees to Date and P/L were added after Unrealized $, so column
-  // indices from 7 on moved up two. A v1 setting is carried over on load.
-  static const _sortKey = 'sortColumn.v2';
+  // The saved sort is a column position, so adding a column in the middle
+  // needs a new setting with older ones carried over (see init):
+  //  v2 (1.7.1): Fees to Date and P/L added at 7 → v1 positions ≥ 7 move up 2.
+  //  v3 (1.7.6): Fees % of Gains added at 9 → v2 positions ≥ 9 move up 1.
+  static const _sortKey = 'sortColumn.v3';
+  static const _sortKeyV2 = 'sortColumn.v2';
   static const _sortKeyV1 = 'sortColumn.v1';
 
-  /// Where the columns added in v2 start, and how many there are in that
-  /// spot; a saved v1 sort at or past it moves up by [newColumns].
+  /// Where the v2 columns went in, and how many.
   static const firstNewColumn = 7;
   static const newColumns = 2;
+
+  /// Where the v3 column (Fees % of Gains) went in.
+  static const pctOfGainsColumn = 9;
+
+  /// A v1 saved sort position as a v2 one.
+  static int sortV1toV2(int v1) => v1 >= firstNewColumn ? v1 + newColumns : v1;
+
+  /// A v2 saved sort position as a v3 one.
+  static int sortV2toV3(int v2) => v2 >= pctOfGainsColumn ? v2 + 1 : v2;
   static const _ascKey = 'sortAsc.v1';
   static const _fullColKey = 'fullColumns.v1';
   static const _groupByKey = 'groupBy.v1';
@@ -61,8 +72,8 @@ class PortfolioStore extends ChangeNotifier {
   static const _onboardedKey = 'onboarded.v1';
   static const _nudgedKey = 'nudgedEncryption.v1';
 
-  /// Default sort column index = "Next Reset" in PortfolioTable's v1.2 column list.
-  static const defaultSortColumn = 12;
+  /// Default sort column index = "Index Gain" in PortfolioTable's column list.
+  static const defaultSortColumn = 13;
 
   /// Hour (local, 24h) at/after which the once-per-day post-close refresh fires.
   /// 17:00 ≈ the 5 PM ET market-data publish (assumes an ET user).
@@ -302,11 +313,13 @@ class PortfolioStore extends ChangeNotifier {
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    final v1 = prefs.getInt(_sortKeyV1);
+    final v1 = prefs.getInt(_sortKeyV1), v2 = prefs.getInt(_sortKeyV2);
     _sortColumn = prefs.getInt(_sortKey) ??
-        (v1 == null
-            ? defaultSortColumn
-            : (v1 >= firstNewColumn ? v1 + newColumns : v1));
+        (v2 != null
+            ? sortV2toV3(v2)
+            : v1 != null
+                ? sortV2toV3(sortV1toV2(v1))
+                : defaultSortColumn);
     _sortAscending = prefs.getBool(_ascKey) ?? true;
     _fullColumns = prefs.getBool(_fullColKey) ?? true;
     _groupBy = prefs.getString(_groupByKey) ?? '';

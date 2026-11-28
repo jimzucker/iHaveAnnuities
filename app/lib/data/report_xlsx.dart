@@ -49,6 +49,7 @@ List<_RCol> _cols() => [
       _RCol('Unrealized \$', 14, _cur),
       _RCol('Fees to Date', 13, _cur), // broker fees so far, negative
       _RCol('P/L', 13, _cur), // realized + unrealized − fees to date
+      _RCol('Fees % of Gains', 11, _pctF), // fees ÷ (realized + unrealized)
       _RCol('Projected Value', 15, _cur),
       _RCol('Index Gain', 11, _pctF),
       _RCol('Return %', 10, _pctF),
@@ -62,10 +63,15 @@ List<_RCol> _cols() => [
 
 const _iCap = 3, _iPart = 4;
 const _iPrincipal = 5, _iRealized = 6, _iUnrealized = 7;
-const _iFees = 8, _iPL = 9, _iProjValue = 10;
-const _iIndexGain = 11, _iReturn = 12, _iYield = 13;
-const _iStrike = 14, _iMaturity = 15, _iReset = 16;
-const _iBroker = 17, _iFeePct = 18;
+const _iFees = 8, _iPL = 9, _iFeesPctGains = 10, _iProjValue = 11;
+const _iIndexGain = 12, _iReturn = 13, _iYield = 14;
+const _iStrike = 15, _iMaturity = 16, _iReset = 17;
+const _iBroker = 18, _iFeePct = 19;
+
+/// Fees ÷ gains before fees (realized + unrealized); null with no fees or
+/// no gain.
+double? _feesPctOfGains(double fees, double gains) =>
+    fees == 0 || gains <= 0 ? null : fees / gains;
 
 String _friendlyIndex(String index) {
   if (index.contains('/')) {
@@ -215,7 +221,12 @@ List<int> writeReport(
       pct: totInit <= 0 ? null : totUnreal / totInit,
       qualifier: totInit <= 0 ? null : 'of principal');
   if (holdings.any((h) => h.hasBrokerFees)) {
-    kv('Fees to Date', DoubleCellValue(-totFees * 1000), fmt: _cur);
+    kv('Fees to Date', DoubleCellValue(-totFees * 1000),
+        fmt: _cur,
+        pct: _feesPctOfGains(totFees, totReal + totUnreal),
+        qualifier: _feesPctOfGains(totFees, totReal + totUnreal) == null
+            ? null
+            : 'of gains');
   }
   kv('P/L', DoubleCellValue(totPL * 1000),
       fmt: _cur, qualifier: 'realized + unrealized − fees');
@@ -264,6 +275,10 @@ List<int> writeReport(
       put(_iFees, row, DoubleCellValue(-fees * 1000), style: band(f: _cur));
     }
     put(_iPL, row, DoubleCellValue(pl * 1000), style: band(f: _cur));
+    final fpg = _feesPctOfGains(fees, real + unreal);
+    if (fpg != null) {
+      put(_iFeesPctGains, row, DoubleCellValue(fpg), style: band(f: _pctF));
+    }
     put(_iProjValue, row, DoubleCellValue(proj * 1000), style: band(f: _cur));
     put(_iIndexGain, row, DoubleCellValue(idxW), style: band(f: _pctF));
     if (init != 0) {
@@ -301,6 +316,9 @@ List<int> writeReport(
         style: cellStyle(_cur, fill: fill));
     put(_iPL, row, DoubleCellValue(h.profitLossK(asOf, history) * 1000),
         style: cellStyle(_cur, fill: fill));
+    final fpg = h.brokerFeesPctOfGains(asOf, history);
+    put(_iFeesPctGains, row, fpg == null ? null : DoubleCellValue(fpg),
+        style: cellStyle(_pctF, fill: fill));
     put(_iProjValue, row, DoubleCellValue(h.projValueK * 1000), style: cellStyle(_cur, fill: fill));
     put(_iIndexGain, row, DoubleCellValue(h.indexGain), style: cellStyle(_pctF, fill: fill));
     put(_iReturn, row, DoubleCellValue(h.totalReturnPct), style: cellStyle(_pctF, fill: fill));

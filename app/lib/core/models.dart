@@ -204,6 +204,15 @@ class Holding {
   bool get hasBrokerFees =>
       brokerFee != 0 || (brokerFeesPaidK != null && brokerFeesPaidAsOf != null);
 
+  /// Broker fees so far as a share of the gains before fees (realized +
+  /// unrealized). Null when there are no fees or no gain to divide by.
+  double? brokerFeesPctOfGains(DateTime asOf,
+      [List<ResetEvent> history = const []]) {
+    final gains = realized + projGainDollarsK;
+    if (!hasBrokerFees || gains <= 0) return null;
+    return brokerFeesToDateK(asOf, history) / gains;
+  }
+
   /// Profit or loss, in $000 = realized + unrealized − broker fees so far.
   double profitLossK(DateTime asOf, [List<ResetEvent> history = const []]) =>
       realized + projGainDollarsK - brokerFeesToDateK(asOf, history);
