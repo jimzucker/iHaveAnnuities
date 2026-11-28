@@ -244,14 +244,14 @@ class _KeyFigures extends StatelessWidget {
         cell('Fees to Date', moneyK(-h.brokerFeesToDateK(asOf, history)),
             color: lossColor(-h.brokerFeesToDateK(asOf, history), cs),
             big: true),
-      cell('P/L', moneyK(h.profitLossK(asOf, history)),
-          color: gainColor(h.profitLossK(asOf, history), cs), big: true,
-          sub: h.hasBrokerFees ? 'after fees' : null),
       if (h.hasBrokerFees)
         cell('Fees % of Gains', () {
           final v = h.brokerFeesPctOfGains(asOf, history);
           return v == null ? '—' : pct(v);
         }(), big: true),
+      cell('P/L', moneyK(h.profitLossK(asOf, history)),
+          color: gainColor(h.profitLossK(asOf, history), cs), big: true,
+          sub: h.hasBrokerFees ? 'after fees' : null),
       cell('Total Value', moneyK(h.projValueK), big: true,
           sub: h.initial <= 0 ? null : pctSigned(h.totalReturnPct),
           subColor: lossColor(h.totalReturnPct, cs)),

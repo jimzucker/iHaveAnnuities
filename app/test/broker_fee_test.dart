@@ -197,8 +197,8 @@ void main() {
     test('the new columns come last, after Inception', () {
       expect(headers.sublist(headers.length - 8), [
         'Inception', 'Broker', 'Broker Fee', 'Fees to Date Entered (\$000)',
-        'Fees Entered As Of', 'Fees to Date (\$000)', 'P/L (\$000)',
-        'Fees % of Gains',
+        'Fees Entered As Of', 'Fees to Date (\$000)', 'Fees % of Gains',
+        'P/L (\$000)',
       ]);
     });
 
@@ -648,11 +648,11 @@ void main() {
 
     int plCol() => PortfolioTable.columnLabels(cs).indexOf('P/L');
 
-    test('Fees to Date then P/L sit right after Unrealized \$', () {
+    test('Fees to Date, Fees % of Gains, P/L follow Unrealized \$', () {
       final labels = PortfolioTable.columnLabels(cs);
       const at = PortfolioStore.firstNewColumn;
-      expect(labels.sublist(at - 1, at + PortfolioStore.newColumns),
-          ['Unrealized \$', 'Fees to Date', 'P/L']);
+      expect(labels.sublist(at - 1, at + 3),
+          ['Unrealized \$', 'Fees to Date', 'Fees % of Gains', 'P/L']);
       // The default sort is still Index Gain, as before these were added.
       expect(labels[PortfolioStore.defaultSortColumn], 'Index Gain');
     });
@@ -967,10 +967,11 @@ void main() {
       expect(BandAggregates.of([noGain], asOf: asOf).feesPctOfGains, isNull);
     });
 
-    test('the column sits right after P/L', () {
+    test('the column sits between Fees to Date and P/L', () {
       final labels = PortfolioTable.columnLabels(cs);
-      expect(labels.indexOf('Fees % of Gains'), PortfolioStore.pctOfGainsColumn);
-      expect(labels[PortfolioStore.pctOfGainsColumn - 1], 'P/L');
+      const at = PortfolioStore.pctOfGainsColumn;
+      expect(labels.sublist(at - 1, at + 2),
+          ['Fees to Date', 'Fees % of Gains', 'P/L']);
     });
 
     // The column order 1.7.1 and 1.7.2 saved sort positions against.
@@ -1024,7 +1025,7 @@ void main() {
           findsNWidgets(2));
     });
 
-    testWidgets('the detail page shows it next to P/L', (tester) async {
+    testWidgets('the detail page shows it just left of P/L', (tester) async {
       tester.view.physicalSize = const Size(1400, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -1041,7 +1042,8 @@ void main() {
       expect(find.text(pct(h.brokerFeesPctOfGains(_market.asOf)!)),
           findsOneWidget);
       double x(String t) => tester.getTopLeft(find.text(t).first).dx;
-      expect(x('P/L'), lessThan(x('Fees % of Gains')));
+      expect(x('Fees to Date'), lessThan(x('Fees % of Gains')));
+      expect(x('Fees % of Gains'), lessThan(x('P/L')));
     });
 
     testWidgets('the detail page shows a dash when there is no gain',
@@ -1213,7 +1215,7 @@ void main() {
       final names = head.whereType<String>().toList();
       final u = names.indexOf('Unrealized \$');
       expect(names.sublist(u, u + 5), [
-        'Unrealized \$', 'Fees to Date', 'P/L', 'Fees % of Gains',
+        'Unrealized \$', 'Fees to Date', 'Fees % of Gains', 'P/L',
         'Projected Value'
       ]);
       expect(names.sublist(names.length - 2), ['Broker', 'Fee %']);

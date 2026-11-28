@@ -42,7 +42,7 @@ class PortfolioStore extends ChangeNotifier {
   // The saved sort is a column position, so adding a column in the middle
   // needs a new setting with older ones carried over (see init):
   //  v2 (1.7.1): Fees to Date and P/L added at 7 → v1 positions ≥ 7 move up 2.
-  //  v3 (1.7.6): Fees % of Gains added at 9 → v2 positions ≥ 9 move up 1.
+  //  v3 (1.7.6): Fees % of Gains added at 8 → v2 positions ≥ 8 move up 1.
   static const _sortKey = 'sortColumn.v3';
   static const _sortKeyV2 = 'sortColumn.v2';
   static const _sortKeyV1 = 'sortColumn.v1';
@@ -52,7 +52,7 @@ class PortfolioStore extends ChangeNotifier {
   static const newColumns = 2;
 
   /// Where the v3 column (Fees % of Gains) went in.
-  static const pctOfGainsColumn = 9;
+  static const pctOfGainsColumn = 8;
 
   /// A v1 saved sort position as a v2 one.
   static int sortV1toV2(int v1) => v1 >= firstNewColumn ? v1 + newColumns : v1;

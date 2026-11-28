@@ -184,13 +184,6 @@ class PortfolioTable extends StatelessWidget {
             fixedWidth: 112,
             tooltip: 'Broker fees charged so far: each year since the start, '
                 'fee % × the balance (Initial + Realized) when that year began'),
-        // Profit or loss after broker fees charged so far.
-        _Col('P/L', true, (h, a) => h.profitLossK(a, history),
-            (h, a, cs) => DataCell(Text(moneyK(h.profitLossK(a, history)),
-                style: TextStyle(
-                    color: lossColor(h.profitLossK(a, history), cs)))),
-            fixedWidth: 112,
-            tooltip: 'Realized + Unrealized \$ − broker fees so far'),
         // Broker fees so far as a share of the gains before fees.
         _Col('Fees % of Gains', true,
             (h, a) => h.brokerFeesPctOfGains(a, history) ?? double.infinity,
@@ -201,6 +194,13 @@ class PortfolioTable extends StatelessWidget {
             fixedWidth: 104,
             tooltip: 'Fees to Date ÷ (Realized + Unrealized \$). Blank with no '
                 'fees or no gain'),
+        // Profit or loss after broker fees charged so far.
+        _Col('P/L', true, (h, a) => h.profitLossK(a, history),
+            (h, a, cs) => DataCell(Text(moneyK(h.profitLossK(a, history)),
+                style: TextStyle(
+                    color: lossColor(h.profitLossK(a, history), cs)))),
+            fixedWidth: 112,
+            tooltip: 'Realized + Unrealized \$ − broker fees so far'),
         // "Total Value" = value projected at the next reset (today's levels);
         // the export keeps the precise "Proj Value @ Reset" label.
         _Col('Total Value', true, (h, _) => h.projValueK,
@@ -294,7 +294,7 @@ class PortfolioTable extends StatelessWidget {
   /// + the monitored reset countdown). Full view shows everything.
   static const _coreLabels = <String>{
     'Issuer', 'Type', 'Index', 'Protection',
-    'Initial', 'Realized', 'Unrealized \$', 'P/L', 'Fees % of Gains',
+    'Initial', 'Realized', 'Unrealized \$', 'Fees % of Gains', 'P/L',
     'Total Value', 'Return %',
     'Unrealized %', 'Index Gain', 'Yield', 'Next Reset', 'Days to Reset',
     'Broker', 'Fee %', 'Fees to Date',

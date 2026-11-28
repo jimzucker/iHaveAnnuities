@@ -48,8 +48,8 @@ List<_RCol> _cols() => [
       _RCol('Realized', 13, _cur),
       _RCol('Unrealized \$', 14, _cur),
       _RCol('Fees to Date', 13, _cur), // broker fees so far, negative
-      _RCol('P/L', 13, _cur), // realized + unrealized − fees to date
       _RCol('Fees % of Gains', 11, _pctF), // fees ÷ (realized + unrealized)
+      _RCol('P/L', 13, _cur), // realized + unrealized − fees to date
       _RCol('Projected Value', 15, _cur),
       _RCol('Index Gain', 11, _pctF),
       _RCol('Return %', 10, _pctF),
@@ -63,7 +63,7 @@ List<_RCol> _cols() => [
 
 const _iCap = 3, _iPart = 4;
 const _iPrincipal = 5, _iRealized = 6, _iUnrealized = 7;
-const _iFees = 8, _iPL = 9, _iFeesPctGains = 10, _iProjValue = 11;
+const _iFees = 8, _iFeesPctGains = 9, _iPL = 10, _iProjValue = 11;
 const _iIndexGain = 12, _iReturn = 13, _iYield = 14;
 const _iStrike = 15, _iMaturity = 16, _iReset = 17;
 const _iBroker = 18, _iFeePct = 19;

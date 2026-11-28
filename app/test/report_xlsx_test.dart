@@ -310,9 +310,9 @@ void main() {
       fail('no TOTAL band found');
     }
 
-    // 5 Principal, 7 Unrealized $, 8 Fees to Date, 9 P/L, 11 Projected Value
-    // (10 is Fees % of Gains, a ratio that doesn't add up).
-    for (final col in const [5, 7, 8, 9, 11]) {
+    // 5 Principal, 7 Unrealized $, 8 Fees to Date, 10 P/L, 11 Projected Value
+    // (9 is Fees % of Gains, a ratio that doesn't add up).
+    for (final col in const [5, 7, 8, 10, 11]) {
       expect(groupSum(col), closeTo(totalOf(col), 1e-6),
           reason: 'column $col: group subtotals do not reconcile to TOTAL');
     }

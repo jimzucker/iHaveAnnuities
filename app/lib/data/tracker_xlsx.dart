@@ -55,8 +55,8 @@ const headers = <String>[
   'Fees to Date Entered (\$000)', // AB — typed in by hand; optional
   'Fees Entered As Of', // AC — the date the entered fees are correct for
   'Fees to Date (\$000)', // AD — derived: broker fees so far, negative
-  'P/L (\$000)', // AE — derived: realized + unrealized − broker fees so far
-  'Fees % of Gains', // AF — derived: fees to date ÷ (realized + unrealized)
+  'Fees % of Gains', // AE — derived: fees to date ÷ (realized + unrealized)
+  'P/L (\$000)', // AF — derived: realized + unrealized − broker fees so far
 ];
 
 /// Numeric sentinel for an uncapped CAP column (= 999%).
@@ -275,10 +275,10 @@ List<int> writeTracker(
       x.hasBrokerFees
           ? DoubleCellValue(-x.brokerFeesToDateK(asOf, history))
           : null, // AD Fees to Date (negative)
-      DoubleCellValue(x.profitLossK(asOf, history)), // AE P/L
       x.brokerFeesPctOfGains(asOf, history) == null
           ? null
-          : DoubleCellValue(x.brokerFeesPctOfGains(asOf, history)!), // AF
+          : DoubleCellValue(x.brokerFeesPctOfGains(asOf, history)!), // AE
+      DoubleCellValue(x.profitLossK(asOf, history)), // AF P/L
     ]);
   }
 
@@ -297,10 +297,10 @@ List<int> writeTracker(
   final totGains = totRealized + (totProjValue - totInitial - totRealized);
   total[headers.length - 3] = DoubleCellValue(-totFees); // AD Fees to Date
   if (totFees != 0 && totGains > 0) {
-    total[headers.length - 1] = DoubleCellValue(totFees / totGains); // AF
+    total[headers.length - 2] = DoubleCellValue(totFees / totGains); // AE
   }
-  total[headers.length - 2] = DoubleCellValue(
-      holdings.fold(0.0, (a, h) => a + h.profitLossK(asOf, history))); // AE P/L
+  total[headers.length - 1] = DoubleCellValue(
+      holdings.fold(0.0, (a, h) => a + h.profitLossK(asOf, history))); // AF P/L
   s.appendRow(total);
 
   _styleTracker(s, holdings.length);
