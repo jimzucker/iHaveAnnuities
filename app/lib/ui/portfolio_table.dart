@@ -179,6 +179,12 @@ class PortfolioTable extends StatelessWidget {
             (h, _, cs) => DataCell(Text(moneyK(h.projGainDollarsK),
                 style: TextStyle(color: lossColor(h.projGainDollarsK, cs)))),
             fixedWidth: 112),
+        // "Total Value" = value projected at the next reset (today's levels);
+        // the export keeps the precise "Proj Value @ Reset" label.
+        _Col('Total Value', true, (h, _) => h.projValueK,
+            (h, _, _) => _t(moneyK(h.projValueK)),
+            fixedWidth: 120,
+            tooltip: 'Value projected at the next reset, using today\'s index levels'),
         // Broker fees so far, shown as a negative amount (money out).
         _Col('Fees to Date', true, (h, a) => -h.brokerFeesToDateK(a, history),
             (h, a, cs) {
@@ -207,12 +213,6 @@ class PortfolioTable extends StatelessWidget {
                     color: lossColor(h.profitLossK(a, history), cs)))),
             fixedWidth: 112,
             tooltip: 'Realized + Unrealized \$ − broker fees so far'),
-        // "Total Value" = value projected at the next reset (today's levels);
-        // the export keeps the precise "Proj Value @ Reset" label.
-        _Col('Total Value', true, (h, _) => h.projValueK,
-            (h, _, _) => _t(moneyK(h.projValueK)),
-            fixedWidth: 120,
-            tooltip: 'Value projected at the next reset, using today\'s index levels'),
         // All-in return on principal: (Total Value − Initial) / Initial.
         // Only losses are flagged red (matching Unrealized $ / Index Gain).
         _Col('Return %', true, (h, a) => h.returnAfterFees(a, history),

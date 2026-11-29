@@ -44,7 +44,10 @@ class PortfolioStore extends ChangeNotifier {
   //  v2 (1.7.1): Fees to Date and P/L added at 7 → v1 positions ≥ 7 move up 2.
   //  v3 (1.7.6): Fees % of Gains added at 8 → v2 positions ≥ 8 move up 1.
   //  v4 (1.7.8): Balance added at 6 → v3 positions ≥ 6 move up 1.
-  static const _sortKey = 'sortColumn.v4';
+  //  v5 (1.7.9): Total Value moved from 11 to 8 (before the fee columns) →
+  //              v4 positions 8–10 move up 1 and 11 becomes 8.
+  static const _sortKey = 'sortColumn.v5';
+  static const _sortKeyV4 = 'sortColumn.v4';
   static const _sortKeyV3 = 'sortColumn.v3';
   static const _sortKeyV2 = 'sortColumn.v2';
   static const _sortKeyV1 = 'sortColumn.v1';
@@ -67,6 +70,13 @@ class PortfolioStore extends ChangeNotifier {
 
   /// A v3 saved sort position as a v4 one.
   static int sortV3toV4(int v3) => v3 >= balanceColumn ? v3 + 1 : v3;
+
+  /// A v4 saved sort position as a v5 one (Total Value moved 11 → 8).
+  static int sortV4toV5(int v4) => switch (v4) {
+        11 => 8,
+        8 || 9 || 10 => v4 + 1,
+        _ => v4,
+      };
   static const _ascKey = 'sortAsc.v1';
   static const _fullColKey = 'fullColumns.v1';
   static const _groupByKey = 'groupBy.v1';
@@ -332,16 +342,20 @@ class PortfolioStore extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final v1 = prefs.getInt(_sortKeyV1),
         v2 = prefs.getInt(_sortKeyV2),
-        v3 = prefs.getInt(_sortKeyV3);
+        v3 = prefs.getInt(_sortKeyV3),
+        v4 = prefs.getInt(_sortKeyV4);
     // Carry the newest older setting forward one step at a time.
     _sortColumn = prefs.getInt(_sortKey) ??
-        (v3 != null
-            ? sortV3toV4(v3)
-            : v2 != null
-                ? sortV3toV4(sortV2toV3(v2))
-                : v1 != null
-                    ? sortV3toV4(sortV2toV3(sortV1toV2(v1)))
-                    : defaultSortColumn);
+        (v4 != null
+            ? sortV4toV5(v4)
+            : v3 != null
+                ? sortV4toV5(sortV3toV4(v3))
+                : v2 != null
+                    ? sortV4toV5(sortV3toV4(sortV2toV3(v2)))
+                    : v1 != null
+                        ? sortV4toV5(
+                            sortV3toV4(sortV2toV3(sortV1toV2(v1))))
+                        : defaultSortColumn);
     _sortAscending = prefs.getBool(_ascKey) ?? true;
     _fullColumns = prefs.getBool(_fullColKey) ?? true;
     _groupBy = prefs.getString(_groupByKey) ?? '';

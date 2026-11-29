@@ -56,6 +56,80 @@ void main() {
     expect(_h('A', realized: 0).balanceK, 100);
   });
 
+  test('the two chains add up (your 1.7.8 report row)', () {
+    // Initial 1,245,000; Realized 47,995; Unrealized 59,395; fees 11,398.
+    final h = Holding.fromJson({
+      ..._h('A').toJson(),
+      'initial': 1245.0,
+      'realized': 47.995,
+      'brokerFeesPaidK': 11.398,
+      'brokerFeesPaidAsOf': _asOf.toIso8601String(),
+    });
+    final u = h.projGainDollarsK;
+    // Contract: Balance + Unrealized $ = Total Value.
+    expect(h.balanceK + u, closeTo(h.projValueK, 1e-9));
+    // After fees: Initial + P/L + Fees = Total Value.
+    expect(h.initial + h.profitLossK(_asOf) + h.brokerFeesToDateK(_asOf),
+        closeTo(h.projValueK, 1e-9));
+    // Balance + P/L double-counts Realized (the sum that didn't add up).
+    expect(h.balanceK + h.profitLossK(_asOf) - h.projValueK,
+        closeTo(h.realized - h.brokerFeesToDateK(_asOf), 1e-9));
+  });
+
+  test('table order: the contract sum, then the fees and P/L', () {
+    final labels = PortfolioTable.columnLabels(_cs);
+    final at = labels.indexOf('Initial');
+    expect(labels.sublist(at, at + 9), [
+      'Initial', 'Realized', 'Balance', 'Unrealized \$', 'Total Value',
+      'Fees to Date', 'Fees % of Gains', 'P/L', 'Return %',
+    ]);
+  });
+
+  testWidgets('detail page order matches the table', (tester) async {
+    tester.view.physicalSize = const Size(2000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final h = Holding.fromJson({
+      ..._h('A').toJson(),
+      'broker': 'ACME',
+      'brokerFee': 0.01,
+    });
+    final store = PortfolioStore(
+        client: MockClient((_) async => http.Response('x', 500)))
+      ..debugSeed([h], _market);
+    addTearDown(store.dispose);
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: store,
+      child: MaterialApp(home: HoldingDetail(holding: store.holdings.single)),
+    ));
+    await tester.pumpAndSettle();
+    final xs = [
+      for (final l in const [
+        'Initial', 'Realized', 'Balance', 'Unrealized \$', 'Total Value',
+        'Fees to Date', 'Fees % of Gains', 'P/L', 'Unrealized %', 'Index Gain',
+        'Yield',
+      ])
+        tester.getTopLeft(find.text(l).first).dx
+    ];
+    for (var i = 1; i < xs.length; i++) {
+      expect(xs[i], greaterThan(xs[i - 1]), reason: 'figure $i is out of order');
+    }
+  });
+
+  test('report order: the contract sum, then the fees and P/L', () {
+    final rows = XlsxReader.decode(writeReport([_h('A')],
+        asOf: _asOf, generatedOn: _asOf))['Portfolio Report']!;
+    final head = rows
+        .firstWhere((r) => r.contains('Unrealized \$'))
+        .whereType<String>()
+        .toList();
+    final at = head.indexOf('Principal');
+    expect(head.sublist(at, at + 8), [
+      'Principal', 'Realized', 'Balance', 'Unrealized \$', 'Projected Value',
+      'Fees to Date', 'Fees % of Gains', 'P/L',
+    ]);
+  });
+
   test('the column sits right after Realized', () {
     final labels = PortfolioTable.columnLabels(_cs);
     final at = labels.indexOf('Balance');
@@ -66,6 +140,14 @@ void main() {
   });
 
   // Column order each older version saved its sort position against.
+  const v4Labels = [
+    'Issuer', 'Type', 'Index', 'Protection', 'Initial', 'Realized', 'Balance',
+    'Unrealized \$', 'Fees to Date', 'Fees % of Gains', 'P/L', 'Total Value',
+    'Return %', 'Unrealized %', 'Index Gain', 'Yield', 'Next Reset',
+    'Days to Reset', 'Maturity', 'Days to Maturity', 'CAP', 'Part.', 'Floor',
+    'Strike', 'Reset Freq', 'Start Date', 'Last Reset', 'Inception', 'Broker',
+    'Fee %',
+  ];
   const v3Labels = [
     'Issuer', 'Type', 'Index', 'Protection', 'Initial', 'Realized',
     'Unrealized \$', 'Fees to Date', 'Fees % of Gains', 'P/L', 'Total Value',
@@ -87,6 +169,7 @@ void main() {
     'Yield', 'Next Reset', 'Days to Reset',
   ];
   for (final (key, labels, from) in [
+    ('sortColumn.v4', v4Labels, '1.7.8'),
     ('sortColumn.v3', v3Labels, '1.7.6/1.7.7'),
     ('sortColumn.v2', v2Labels, '1.7.1–1.7.5'),
     ('sortColumn.v1', v1Labels, '1.7.0'),
@@ -103,23 +186,27 @@ void main() {
   }
 
   test('the newest older setting wins when several are saved', () async {
-    // v3 says Return % (11); v2/v1 point elsewhere and must be ignored.
-    SharedPreferences.setMockInitialValues(
-        {'sortColumn.v3': 11, 'sortColumn.v2': 0, 'sortColumn.v1': 0});
+    // v4 says Return % (12); v3/v2/v1 point elsewhere and must be ignored.
+    SharedPreferences.setMockInitialValues({
+      'sortColumn.v4': 12,
+      'sortColumn.v3': 0,
+      'sortColumn.v2': 0,
+      'sortColumn.v1': 0,
+    });
     final store = PortfolioStore();
     await store.init();
     expect(PortfolioTable.columnLabels(_cs)[store.sortColumn], 'Return %');
   });
 
-  test('a new sort is saved under v4 and older settings are left alone',
+  test('a new sort is saved under v5 and older settings are left alone',
       () async {
-    SharedPreferences.setMockInitialValues({'sortColumn.v3': 2});
+    SharedPreferences.setMockInitialValues({'sortColumn.v4': 2});
     final store = PortfolioStore();
     await store.init();
     await store.setSort(PortfolioStore.balanceColumn, true);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt('sortColumn.v4'), PortfolioStore.balanceColumn);
-    expect(prefs.getInt('sortColumn.v3'), 2);
+    expect(prefs.getInt('sortColumn.v5'), PortfolioStore.balanceColumn);
+    expect(prefs.getInt('sortColumn.v4'), 2);
   });
 
   test('sorting by Balance orders groups by their Balance subtotal', () async {
