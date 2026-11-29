@@ -76,12 +76,12 @@ void main() {
         closeTo(h.realized - h.brokerFeesToDateK(_asOf), 1e-9));
   });
 
-  test('table order: the contract sum, then fees, P/L, Return %, Yield', () {
+  test('table order: contract sum, Return % and Yield, then fees and P/L', () {
     final labels = PortfolioTable.columnLabels(_cs);
     final at = labels.indexOf('Initial');
     expect(labels.sublist(at, at + 12), [
       'Initial', 'Realized', 'Balance', 'Unrealized \$', 'Total Value',
-      'Fees to Date', 'Fees % of Gains', 'P/L', 'Return %', 'Yield',
+      'Return %', 'Yield', 'Fees to Date', 'Fees % of Gains', 'P/L',
       'Unrealized %', 'Index Gain',
     ]);
   });
@@ -114,7 +114,7 @@ void main() {
     final xs = [
       for (final l in const [
         'Initial', 'Realized', 'Balance', 'Unrealized \$', 'Total Value',
-        'Fees to Date', 'Fees % of Gains', 'P/L', 'Yield', 'Unrealized %',
+        'Yield', 'Fees to Date', 'Fees % of Gains', 'P/L', 'Unrealized %',
         'Index Gain',
       ])
         tester.getTopLeft(find.text(l).first).dx
@@ -124,7 +124,8 @@ void main() {
     }
   });
 
-  test('report order: the contract sum, then the fees and P/L', () {
+  test('report order: contract sum, Return % and Yield, then fees and P/L',
+      () {
     final rows = XlsxReader.decode(writeReport([_h('A')],
         asOf: _asOf, generatedOn: _asOf))['Portfolio Report']!;
     final head = rows
@@ -132,9 +133,9 @@ void main() {
         .whereType<String>()
         .toList();
     final at = head.indexOf('Principal');
-    expect(head.sublist(at, at + 8), [
+    expect(head.sublist(at, at + 10), [
       'Principal', 'Realized', 'Balance', 'Unrealized \$', 'Projected Value',
-      'Fees to Date', 'Fees % of Gains', 'P/L',
+      'Return %', 'Yield', 'Fees to Date', 'Fees % of Gains', 'P/L',
     ]);
   });
 

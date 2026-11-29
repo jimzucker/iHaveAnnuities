@@ -185,6 +185,27 @@ class PortfolioTable extends StatelessWidget {
             (h, _, _) => _t(moneyK(h.projValueK)),
             fixedWidth: 120,
             tooltip: 'Value projected at the next reset, using today\'s index levels'),
+        // All-in return on principal: (Total Value − Initial) / Initial.
+        // Only losses are flagged red (matching Unrealized $ / Index Gain).
+        _Col('Return %', true, (h, a) => h.returnAfterFees(a, history),
+            (h, a, cs) => DataCell(Text(
+                h.initial <= 0 ? '' : pctSigned(h.returnAfterFees(a, history)),
+                style: TextStyle(
+                    color: lossColor(h.returnAfterFees(a, history), cs)))),
+            fixedWidth: 112,
+            tooltip: 'Return on Initial after broker fees: (Total Value − '
+                'Fees to Date − Initial) / Initial'),
+        // Life-to-date yield: annualized (CAGR) return since the open date using
+        // the current projected value; cumulative (un-annualized) under 1 year.
+        _Col('Yield', true, (h, a) => h.lifeToDateYield(a, history),
+            (h, a, cs) => DataCell(Text(
+                h.initial <= 0 ? '' : pctSigned(h.lifeToDateYield(a, history)),
+                style: TextStyle(
+                    color: lossColor(h.lifeToDateYield(a, history), cs)))),
+            fixedWidth: 92,
+            tooltip: 'Annualized return since inception after broker fees '
+                '(life-to-date, current value − fees to date); under 1 year '
+                'shows cumulative return'),
         // Broker fees so far, shown as a negative amount (money out).
         _Col('Fees to Date', true, (h, a) => -h.brokerFeesToDateK(a, history),
             (h, a, cs) {
@@ -213,27 +234,6 @@ class PortfolioTable extends StatelessWidget {
                     color: lossColor(h.profitLossK(a, history), cs)))),
             fixedWidth: 112,
             tooltip: 'Realized + Unrealized \$ − broker fees so far'),
-        // All-in return on principal: (Total Value − Initial) / Initial.
-        // Only losses are flagged red (matching Unrealized $ / Index Gain).
-        _Col('Return %', true, (h, a) => h.returnAfterFees(a, history),
-            (h, a, cs) => DataCell(Text(
-                h.initial <= 0 ? '' : pctSigned(h.returnAfterFees(a, history)),
-                style: TextStyle(
-                    color: lossColor(h.returnAfterFees(a, history), cs)))),
-            fixedWidth: 112,
-            tooltip: 'Return on Initial after broker fees: (Total Value − '
-                'Fees to Date − Initial) / Initial'),
-        // Life-to-date yield: annualized (CAGR) return since the open date using
-        // the current projected value; cumulative (un-annualized) under 1 year.
-        _Col('Yield', true, (h, a) => h.lifeToDateYield(a, history),
-            (h, a, cs) => DataCell(Text(
-                h.initial <= 0 ? '' : pctSigned(h.lifeToDateYield(a, history)),
-                style: TextStyle(
-                    color: lossColor(h.lifeToDateYield(a, history), cs)))),
-            fixedWidth: 92,
-            tooltip: 'Annualized return since inception after broker fees '
-                '(life-to-date, current value − fees to date); under 1 year '
-                'shows cumulative return'),
         // Projected payoff %, highlighted by status: red loss / amber when the
         // cap is reached. A single amber lock (with a tooltip) flags ONLY a
         // capped-out product — below-cap and uncapped show no icon, so the lock
