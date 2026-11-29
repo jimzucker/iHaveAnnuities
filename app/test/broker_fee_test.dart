@@ -195,10 +195,10 @@ void main() {
     });
 
     test('the new columns come last, after Inception', () {
-      expect(headers.sublist(headers.length - 8), [
+      expect(headers.sublist(headers.length - 9), [
         'Inception', 'Broker', 'Broker Fee', 'Fees to Date Entered (\$000)',
         'Fees Entered As Of', 'Fees to Date (\$000)', 'Fees % of Gains',
-        'P/L (\$000)',
+        'P/L (\$000)', 'Balance (\$000)',
       ]);
     });
 
@@ -650,8 +650,8 @@ void main() {
 
     test('Fees to Date, Fees % of Gains, P/L follow Unrealized \$', () {
       final labels = PortfolioTable.columnLabels(cs);
-      const at = PortfolioStore.firstNewColumn;
-      expect(labels.sublist(at - 1, at + 3),
+      final at = labels.indexOf('Unrealized \$');
+      expect(labels.sublist(at, at + 4),
           ['Unrealized \$', 'Fees to Date', 'Fees % of Gains', 'P/L']);
       // The default sort is still Index Gain, as before these were added.
       expect(labels[PortfolioStore.defaultSortColumn], 'Index Gain');
@@ -680,7 +680,7 @@ void main() {
       await store.init();
       await store.setSort(plCol(), false);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('sortColumn.v3'), plCol());
+      expect(prefs.getInt('sortColumn.v4'), plCol());
       expect(prefs.getInt('sortColumn.v1'), 3); // older versions keep theirs
       final again = PortfolioStore();
       await again.init();
@@ -969,7 +969,7 @@ void main() {
 
     test('the column sits between Fees to Date and P/L', () {
       final labels = PortfolioTable.columnLabels(cs);
-      const at = PortfolioStore.pctOfGainsColumn;
+      final at = labels.indexOf('Fees % of Gains');
       expect(labels.sublist(at - 1, at + 2),
           ['Fees to Date', 'Fees % of Gains', 'P/L']);
     });
@@ -1000,7 +1000,8 @@ void main() {
           _h(issuer: 'B', broker: 'HIGH', fee: 0.02),
         ], _market);
       await store.setGroupBy('Broker');
-      await store.setSort(PortfolioStore.pctOfGainsColumn, false);
+      await store.setSort(
+          PortfolioTable.columnLabels(cs).indexOf('Fees % of Gains'), false);
       expect(
           PortfolioTable.orderedHoldings(store, _market.asOf, cs)
               .map((h) => h.broker)

@@ -46,6 +46,7 @@ List<_RCol> _cols() => [
       _RCol('Participation', 13, _pctF),
       _RCol('Principal', 14, _cur),
       _RCol('Realized', 13, _cur),
+      _RCol('Balance', 14, _cur), // initial + realized
       _RCol('Unrealized \$', 14, _cur),
       _RCol('Fees to Date', 13, _cur), // broker fees so far, negative
       _RCol('Fees % of Gains', 11, _pctF), // fees ÷ (realized + unrealized)
@@ -62,11 +63,11 @@ List<_RCol> _cols() => [
     ];
 
 const _iCap = 3, _iPart = 4;
-const _iPrincipal = 5, _iRealized = 6, _iUnrealized = 7;
-const _iFees = 8, _iFeesPctGains = 9, _iPL = 10, _iProjValue = 11;
-const _iIndexGain = 12, _iReturn = 13, _iYield = 14;
-const _iStrike = 15, _iMaturity = 16, _iReset = 17;
-const _iBroker = 18, _iFeePct = 19;
+const _iPrincipal = 5, _iRealized = 6, _iBalance = 7, _iUnrealized = 8;
+const _iFees = 9, _iFeesPctGains = 10, _iPL = 11, _iProjValue = 12;
+const _iIndexGain = 13, _iReturn = 14, _iYield = 15;
+const _iStrike = 16, _iMaturity = 17, _iReset = 18;
+const _iBroker = 19, _iFeePct = 20;
 
 /// Fees ÷ gains before fees (realized + unrealized); null with no fees or
 /// no gain.
@@ -216,6 +217,8 @@ List<int> writeReport(
       fmt: _cur, pct: xirrAll, qualifier: xirrAll != null ? '/ yr (XIRR)' : null);
   kv('Principal', DoubleCellValue(totInit * 1000), fmt: _cur);
   kv('Realized', DoubleCellValue(totReal * 1000), fmt: _cur);
+  kv('Balance', DoubleCellValue((totInit + totReal) * 1000),
+      fmt: _cur, qualifier: 'initial + realized');
   kv('Unrealized', DoubleCellValue(totUnreal * 1000),
       fmt: _cur,
       pct: totInit <= 0 ? null : totUnreal / totInit,
@@ -270,6 +273,8 @@ List<int> writeReport(
     put(0, row, TextCellValue(label), style: band());
     put(_iPrincipal, row, DoubleCellValue(init * 1000), style: band(f: _cur));
     put(_iRealized, row, DoubleCellValue(real * 1000), style: band(f: _cur));
+    put(_iBalance, row, DoubleCellValue((init + real) * 1000),
+        style: band(f: _cur));
     put(_iUnrealized, row, DoubleCellValue(unreal * 1000), style: band(f: _cur));
     if (fees != 0) {
       put(_iFees, row, DoubleCellValue(-fees * 1000), style: band(f: _cur));
@@ -308,6 +313,8 @@ List<int> writeReport(
     put(_iPart, row, DoubleCellValue(h.participation), style: cellStyle(_pctF, fill: fill));
     put(_iPrincipal, row, DoubleCellValue(h.initial * 1000), style: cellStyle(_cur, fill: fill));
     put(_iRealized, row, DoubleCellValue(h.realized * 1000), style: cellStyle(_cur, fill: fill));
+    put(_iBalance, row, DoubleCellValue(h.balanceK * 1000),
+        style: cellStyle(_cur, fill: fill));
     put(_iUnrealized, row, DoubleCellValue(h.projGainDollarsK * 1000), style: cellStyle(_cur, fill: fill));
     put(_iFees, row,
         h.hasBrokerFees

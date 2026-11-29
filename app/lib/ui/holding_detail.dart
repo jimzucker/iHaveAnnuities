@@ -238,6 +238,7 @@ class _KeyFigures extends StatelessWidget {
       cell('Realized', moneyK(h.realized), big: true,
           sub: h.initial <= 0 ? null : pctSigned(h.realizedPct),
           subColor: lossColor(h.realizedPct, cs)),
+      cell('Balance', moneyK(h.balanceK), big: true),
       cell('Unrealized \$', moneyK(h.projGainDollarsK),
           color: gainColor(h.projGainDollarsK, cs), big: true),
       if (h.hasBrokerFees)

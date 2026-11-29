@@ -166,6 +166,11 @@ class PortfolioTable extends StatelessWidget {
             fixedWidth: 104),
         _Col('Realized', true, (h, _) => h.realized, (h, _, _) => _t(moneyK(h.realized)),
             fixedWidth: 104),
+        _Col('Balance', true, (h, _) => h.balanceK,
+            (h, _, _) => _t(moneyK(h.balanceK)),
+            fixedWidth: 112,
+            tooltip: 'Initial + Realized: your money plus gains already '
+                'credited at resets'),
         // Outcome — the dollar columns read as a running sum
         // (Initial + Realized + Unrealized $ = Total Value), then Total Value's
         // all-in return %, with Unrealized % / Index Gain alongside it.
@@ -294,7 +299,7 @@ class PortfolioTable extends StatelessWidget {
   /// + the monitored reset countdown). Full view shows everything.
   static const _coreLabels = <String>{
     'Issuer', 'Type', 'Index', 'Protection',
-    'Initial', 'Realized', 'Unrealized \$', 'Fees % of Gains', 'P/L',
+    'Initial', 'Realized', 'Balance', 'Unrealized \$', 'Fees % of Gains', 'P/L',
     'Total Value', 'Return %',
     'Unrealized %', 'Index Gain', 'Yield', 'Next Reset', 'Days to Reset',
     'Broker', 'Fee %', 'Fees to Date',
@@ -497,6 +502,7 @@ class PortfolioTable extends StatelessWidget {
     return switch (sortLabel) {
       'Initial' => agg.initial,
       'Realized' => agg.realized,
+      'Balance' => agg.initial + agg.realized,
       'Unrealized \$' => agg.unrealizedDollars,
       'P/L' => agg.profitLoss,
       'Fees to Date' => -agg.feesToDate,
@@ -631,6 +637,8 @@ class PortfolioTable extends StatelessWidget {
         t = moneyK(initial);
       case 'Realized':
         t = moneyK(realized);
+      case 'Balance':
+        t = moneyK(initial + realized);
       case 'Total Value':
         t = moneyK(projValue);
       case 'Unrealized \$':

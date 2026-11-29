@@ -57,6 +57,8 @@ const headers = <String>[
   'Fees to Date (\$000)', // AD — derived: broker fees so far, negative
   'Fees % of Gains', // AE — derived: fees to date ÷ (realized + unrealized)
   'P/L (\$000)', // AF — derived: realized + unrealized − broker fees so far
+  'Balance (\$000)', // AG — derived: initial + realized (last, so earlier
+  // column letters stay put for anything that reads the tracker by letter)
 ];
 
 /// Numeric sentinel for an uncapped CAP column (= 999%).
@@ -279,6 +281,7 @@ List<int> writeTracker(
           ? null
           : DoubleCellValue(x.brokerFeesPctOfGains(asOf, history)!), // AE
       DoubleCellValue(x.profitLossK(asOf, history)), // AF P/L
+      DoubleCellValue(x.balanceK), // AG Balance
     ]);
   }
 
@@ -295,11 +298,13 @@ List<int> writeTracker(
   final totFees =
       holdings.fold(0.0, (a, h) => a + h.brokerFeesToDateK(asOf, history));
   final totGains = totRealized + (totProjValue - totInitial - totRealized);
-  total[headers.length - 3] = DoubleCellValue(-totFees); // AD Fees to Date
+  total[headers.length - 4] = DoubleCellValue(-totFees); // AD Fees to Date
   if (totFees != 0 && totGains > 0) {
-    total[headers.length - 2] = DoubleCellValue(totFees / totGains); // AE
+    total[headers.length - 3] = DoubleCellValue(totFees / totGains); // AE
   }
-  total[headers.length - 1] = DoubleCellValue(
+  total[headers.length - 1] =
+      DoubleCellValue(totInitial + totRealized); // AG Balance
+  total[headers.length - 2] = DoubleCellValue(
       holdings.fold(0.0, (a, h) => a + h.profitLossK(asOf, history))); // AF P/L
   s.appendRow(total);
 
@@ -321,6 +326,7 @@ void _styleTracker(Sheet s, int nRows) {
     'Initial (\$000)': curF, 'Realized (\$000)': curF, 'P/L (\$000)': curF,
     'Fees to Date Entered (\$000)': curF, 'Fees Entered As Of': dateF,
     'Fees to Date (\$000)': curF, 'Fees % of Gains': pctF,
+    'Balance (\$000)': curF,
     'Proj Value @ Reset (\$000)': curF, 'Proj \$ Gain @ Reset (\$000)': curF,
     'Proj Gain @ Reset': pctF, 'Index Gain %': pctF,
     'CAP': pctF, 'Part.': pctF, 'Floor': pctF, 'Broker Fee': pctF,

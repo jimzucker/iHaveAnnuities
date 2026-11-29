@@ -129,6 +129,10 @@ class Holding {
   final double? brokerFeesPaidK;
   final DateTime? brokerFeesPaidAsOf;
 
+  /// Balance, in $000 = initial + realized: the money plus gains already
+  /// credited at resets. The next reset's gain and the broker fee apply to it.
+  double get balanceK => initial + realized;
+
   /// Broker fee per year, in $000: the annual fee on the balance the payoff
   /// applies to (initial + realized). Shown on its own; it does not change the
   /// projected value, returns or yields.
