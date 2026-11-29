@@ -43,7 +43,9 @@ class PortfolioStore extends ChangeNotifier {
   // needs a new setting with older ones carried over (see init):
   //  v2 (1.7.1): Fees to Date and P/L added at 7 → v1 positions ≥ 7 move up 2.
   //  v3 (1.7.6): Fees % of Gains added at 8 → v2 positions ≥ 8 move up 1.
-  static const _sortKey = 'sortColumn.v3';
+  //  v4 (1.7.8): Balance added at 6 → v3 positions ≥ 6 move up 1.
+  static const _sortKey = 'sortColumn.v4';
+  static const _sortKeyV3 = 'sortColumn.v3';
   static const _sortKeyV2 = 'sortColumn.v2';
   static const _sortKeyV1 = 'sortColumn.v1';
 
@@ -59,6 +61,12 @@ class PortfolioStore extends ChangeNotifier {
 
   /// A v2 saved sort position as a v3 one.
   static int sortV2toV3(int v2) => v2 >= pctOfGainsColumn ? v2 + 1 : v2;
+
+  /// Where the v4 column (Balance) went in.
+  static const balanceColumn = 6;
+
+  /// A v3 saved sort position as a v4 one.
+  static int sortV3toV4(int v3) => v3 >= balanceColumn ? v3 + 1 : v3;
   static const _ascKey = 'sortAsc.v1';
   static const _fullColKey = 'fullColumns.v1';
   static const _groupByKey = 'groupBy.v1';
@@ -73,7 +81,7 @@ class PortfolioStore extends ChangeNotifier {
   static const _nudgedKey = 'nudgedEncryption.v1';
 
   /// Default sort column index = "Index Gain" in PortfolioTable's column list.
-  static const defaultSortColumn = 13;
+  static const defaultSortColumn = 14;
 
   /// Hour (local, 24h) at/after which the once-per-day post-close refresh fires.
   /// 17:00 ≈ the 5 PM ET market-data publish (assumes an ET user).
@@ -231,6 +239,13 @@ class PortfolioStore extends ChangeNotifier {
   /// Total UNREALIZED gain (excludes realized): projValue = initial + realized + gain.
   double get totalProjGain => totalProjValue - totalInitial - totalRealized;
 
+  /// Broker fees to date across the book, in $000 (as of the price date).
+  double get totalFeesToDateK {
+    final asOf = _market?.asOf ?? DateTime.now();
+    return _holdings.fold(
+        0.0, (s, h) => s + h.brokerFeesToDateK(asOf, _resetHistory));
+  }
+
   /// Money-weighted annualized return (XIRR) for the whole book: each holding's
   /// principal is an outflow at its open date, today's total value the inflow.
   /// Correctly handles contracts opened on different dates. Null when it can't
@@ -239,14 +254,16 @@ class PortfolioStore extends ChangeNotifier {
 
   /// Money-weighted annualized return (XIRR) for an arbitrary subset — a table
   /// group or the whole book. Each holding's principal is an outflow at its
-  /// return-start date, the subset's projected value the inflow at [asOf]. Same
+  /// return-start date, the subset's projected value less broker fees to date
+  /// the inflow at [asOf] (after fees; unchanged with no fees). Same
   /// convention as [portfolioXirr]; null when unsolvable (no market date, empty,
   /// or degenerate flows).
   double? xirrFor(Iterable<Holding> items) {
     final asOf = _market?.asOf;
     final list = items.toList();
     if (asOf == null || list.isEmpty) return null;
-    final projValue = list.fold(0.0, (s, h) => s + h.projValueK);
+    final projValue = list.fold(0.0,
+        (s, h) => s + h.projValueK - h.brokerFeesToDateK(asOf, _resetHistory));
     final flows = <(DateTime, double)>[
       for (final h in list) (h.returnStart, -h.initial),
       (asOf, projValue),
@@ -313,13 +330,18 @@ class PortfolioStore extends ChangeNotifier {
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    final v1 = prefs.getInt(_sortKeyV1), v2 = prefs.getInt(_sortKeyV2);
+    final v1 = prefs.getInt(_sortKeyV1),
+        v2 = prefs.getInt(_sortKeyV2),
+        v3 = prefs.getInt(_sortKeyV3);
+    // Carry the newest older setting forward one step at a time.
     _sortColumn = prefs.getInt(_sortKey) ??
-        (v2 != null
-            ? sortV2toV3(v2)
-            : v1 != null
-                ? sortV2toV3(sortV1toV2(v1))
-                : defaultSortColumn);
+        (v3 != null
+            ? sortV3toV4(v3)
+            : v2 != null
+                ? sortV3toV4(sortV2toV3(v2))
+                : v1 != null
+                    ? sortV3toV4(sortV2toV3(sortV1toV2(v1)))
+                    : defaultSortColumn);
     _sortAscending = prefs.getBool(_ascKey) ?? true;
     _fullColumns = prefs.getBool(_fullColKey) ?? true;
     _groupBy = prefs.getString(_groupByKey) ?? '';

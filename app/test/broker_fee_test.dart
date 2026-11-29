@@ -90,14 +90,14 @@ void main() {
       expect(h.brokerFeeTermK(), 0);
     });
 
-    test('the fee does not change value, returns or yield', () {
+    test('the fee leaves the contract values alone but lowers the yield', () {
       final plain = _h();
       final withFee = _h(broker: 'ACME', fee: 0.02);
       expect(withFee.projValueK, plain.projValueK);
       expect(withFee.projGainDollarsK, plain.projGainDollarsK);
-      expect(withFee.totalReturnPct, plain.totalReturnPct);
+      expect(withFee.totalReturnPct, plain.totalReturnPct); // before fees
       expect(withFee.lifeToDateYield(DateTime(2026, 6, 1)),
-          plain.lifeToDateYield(DateTime(2026, 6, 1)));
+          lessThan(plain.lifeToDateYield(DateTime(2026, 6, 1))));
     });
 
     test('no fee entered means zero fees', () {
@@ -195,10 +195,10 @@ void main() {
     });
 
     test('the new columns come last, after Inception', () {
-      expect(headers.sublist(headers.length - 8), [
+      expect(headers.sublist(headers.length - 9), [
         'Inception', 'Broker', 'Broker Fee', 'Fees to Date Entered (\$000)',
         'Fees Entered As Of', 'Fees to Date (\$000)', 'Fees % of Gains',
-        'P/L (\$000)',
+        'P/L (\$000)', 'Balance (\$000)',
       ]);
     });
 
@@ -338,7 +338,7 @@ void main() {
       await pump(tester, h);
       expect(find.text('P/L'), findsOneWidget);
       expect(find.text(moneyK(h.profitLossK(_market.asOf))), findsOneWidget);
-      expect(find.text('after fees'), findsOneWidget);
+      expect(find.text('after fees'), findsNWidgets(2)); // P/L and Yield
     });
 
     testWidgets('Fees to Date is a negative figure right after Unrealized \$',
@@ -650,8 +650,8 @@ void main() {
 
     test('Fees to Date, Fees % of Gains, P/L follow Unrealized \$', () {
       final labels = PortfolioTable.columnLabels(cs);
-      const at = PortfolioStore.firstNewColumn;
-      expect(labels.sublist(at - 1, at + 3),
+      final at = labels.indexOf('Unrealized \$');
+      expect(labels.sublist(at, at + 4),
           ['Unrealized \$', 'Fees to Date', 'Fees % of Gains', 'P/L']);
       // The default sort is still Index Gain, as before these were added.
       expect(labels[PortfolioStore.defaultSortColumn], 'Index Gain');
@@ -680,7 +680,7 @@ void main() {
       await store.init();
       await store.setSort(plCol(), false);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('sortColumn.v3'), plCol());
+      expect(prefs.getInt('sortColumn.v4'), plCol());
       expect(prefs.getInt('sortColumn.v1'), 3); // older versions keep theirs
       final again = PortfolioStore();
       await again.init();
@@ -969,7 +969,7 @@ void main() {
 
     test('the column sits between Fees to Date and P/L', () {
       final labels = PortfolioTable.columnLabels(cs);
-      const at = PortfolioStore.pctOfGainsColumn;
+      final at = labels.indexOf('Fees % of Gains');
       expect(labels.sublist(at - 1, at + 2),
           ['Fees to Date', 'Fees % of Gains', 'P/L']);
     });
@@ -1000,7 +1000,8 @@ void main() {
           _h(issuer: 'B', broker: 'HIGH', fee: 0.02),
         ], _market);
       await store.setGroupBy('Broker');
-      await store.setSort(PortfolioStore.pctOfGainsColumn, false);
+      await store.setSort(
+          PortfolioTable.columnLabels(cs).indexOf('Fees % of Gains'), false);
       expect(
           PortfolioTable.orderedHoldings(store, _market.asOf, cs)
               .map((h) => h.broker)

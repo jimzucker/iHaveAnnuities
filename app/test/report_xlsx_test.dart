@@ -159,8 +159,9 @@ void main() {
     expect(xml, contains('outlineLevel="1"'));
     expect(xml, isNot(contains('hidden="1"'))); // starts expanded
     expect(xml, contains('state="frozen"'));
-    // Header row 13 (the summary has a P/L line) → first scrollable cell G14.
-    expect(xml, contains('topLeftCell="G14"'));
+    // Header row 14 (the summary has Balance and P/L lines) → first
+    // scrollable cell G15.
+    expect(xml, contains('topLeftCell="G15"'));
     expect(() => Excel.decodeBytes(bytes), returnsNormally);
   });
 
@@ -178,8 +179,8 @@ void main() {
         (f) => f.name.contains('worksheets/') && f.name.endsWith('.xml'));
     final xml = utf8.decode(ws.content as List<int>);
     expect(xml, isNot(contains('outlineLevel="1"'))); // nothing grouped
-    // No owner line → header one row higher → freeze at G13.
-    expect(xml, contains('topLeftCell="G13"'));
+    // No owner line → header one row higher → freeze at G14.
+    expect(xml, contains('topLeftCell="G14"'));
   });
 
   test('no owner line when preparedFor is omitted or blank', () {
@@ -310,9 +311,9 @@ void main() {
       fail('no TOTAL band found');
     }
 
-    // 5 Principal, 7 Unrealized $, 8 Fees to Date, 10 P/L, 11 Projected Value
-    // (9 is Fees % of Gains, a ratio that doesn't add up).
-    for (final col in const [5, 7, 8, 10, 11]) {
+    // 5 Principal, 6 Realized, 7 Balance, 8 Unrealized $, 9 Fees to Date,
+    // 11 P/L, 12 Projected Value (10 is Fees % of Gains, a ratio).
+    for (final col in const [5, 6, 7, 8, 9, 11, 12]) {
       expect(groupSum(col), closeTo(totalOf(col), 1e-6),
           reason: 'column $col: group subtotals do not reconcile to TOTAL');
     }

@@ -4,6 +4,8 @@
 // chart, and the full terms grouped into readable section cards that reflow to
 // fill the screen.
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -238,6 +240,7 @@ class _KeyFigures extends StatelessWidget {
       cell('Realized', moneyK(h.realized), big: true,
           sub: h.initial <= 0 ? null : pctSigned(h.realizedPct),
           subColor: lossColor(h.realizedPct, cs)),
+      cell('Balance', moneyK(h.balanceK), big: true),
       cell('Unrealized \$', moneyK(h.projGainDollarsK),
           color: gainColor(h.projGainDollarsK, cs), big: true),
       if (h.hasBrokerFees)
@@ -259,8 +262,10 @@ class _KeyFigures extends StatelessWidget {
           color: gainColor(h.projGain, cs), big: true),
       cell('Index Gain', pctSigned(h.indexGain),
           color: gainColor(h.indexGain, cs), big: true),
-      cell('Yield', h.initial <= 0 ? '—' : pctSigned(h.lifeToDateYield(asOf)),
-          color: lossColor(h.lifeToDateYield(asOf), cs), big: true),
+      cell('Yield',
+          h.initial <= 0 ? '—' : pctSigned(h.lifeToDateYield(asOf, history)),
+          color: lossColor(h.lifeToDateYield(asOf, history), cs), big: true,
+          sub: h.hasBrokerFees && h.initial > 0 ? 'after fees' : null),
     ];
     // Show the floor level alongside the type (e.g. "Floor 0.00%"); None has no
     // floor to show.
@@ -290,7 +295,9 @@ class _KeyFigures extends StatelessWidget {
     // columns on the right (instead of wrapping to a third line). Intrinsic
     // widths + right-aligned cells keep the numbers stacked in clean columns.
     Widget alignedTwoRow() {
-      final n = terms.length; // wider of the two rows
+      // Pad both rows to the longer one; a shorter row gets empty cells (the
+      // figures row used to be assumed shorter, which dropped Yield).
+      final n = math.max(figs.length, terms.length);
       Widget pad(Widget w) => Padding(
           padding: const EdgeInsets.only(right: 22, top: 8, bottom: 8), child: w);
       final divider = BoxDecoration(
@@ -302,7 +309,10 @@ class _KeyFigures extends StatelessWidget {
             for (var i = 0; i < n; i++)
               pad(i < figs.length ? figs[i] : const SizedBox()),
           ]),
-          TableRow(children: [for (final t in terms) pad(t)]),
+          TableRow(children: [
+            for (var i = 0; i < n; i++)
+              pad(i < terms.length ? terms[i] : const SizedBox()),
+          ]),
         ],
       );
     }

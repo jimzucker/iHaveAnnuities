@@ -46,6 +46,7 @@ List<_RCol> _cols() => [
       _RCol('Participation', 13, _pctF),
       _RCol('Principal', 14, _cur),
       _RCol('Realized', 13, _cur),
+      _RCol('Balance', 14, _cur), // initial + realized
       _RCol('Unrealized \$', 14, _cur),
       _RCol('Fees to Date', 13, _cur), // broker fees so far, negative
       _RCol('Fees % of Gains', 11, _pctF), // fees ÷ (realized + unrealized)
@@ -62,11 +63,11 @@ List<_RCol> _cols() => [
     ];
 
 const _iCap = 3, _iPart = 4;
-const _iPrincipal = 5, _iRealized = 6, _iUnrealized = 7;
-const _iFees = 8, _iFeesPctGains = 9, _iPL = 10, _iProjValue = 11;
-const _iIndexGain = 12, _iReturn = 13, _iYield = 14;
-const _iStrike = 15, _iMaturity = 16, _iReset = 17;
-const _iBroker = 18, _iFeePct = 19;
+const _iPrincipal = 5, _iRealized = 6, _iBalance = 7, _iUnrealized = 8;
+const _iFees = 9, _iFeesPctGains = 10, _iPL = 11, _iProjValue = 12;
+const _iIndexGain = 13, _iReturn = 14, _iYield = 15;
+const _iStrike = 16, _iMaturity = 17, _iReset = 18;
+const _iBroker = 19, _iFeePct = 20;
 
 /// Fees ÷ gains before fees (realized + unrealized); null with no fees or
 /// no gain.
@@ -93,10 +94,12 @@ String _pctText(double v) => '${(v * 100).toStringAsFixed(2)}%';
 String _protection(Holding h) =>
     h.floorType == FloorType.none ? 'None' : '${h.protectionType} ${_pctText(h.floor)}';
 
-/// Money-weighted XIRR for a set of holdings (same convention as the app).
-double? _xirr(List<Holding> items, DateTime asOf) {
+/// Money-weighted XIRR for a set of holdings, after broker fees (same
+/// convention as the app).
+double? _xirr(List<Holding> items, DateTime asOf, List<ResetEvent> history) {
   if (items.isEmpty) return null;
-  final proj = items.fold(0.0, (s, h) => s + h.projValueK);
+  final proj = items.fold(
+      0.0, (s, h) => s + h.projValueK - h.brokerFeesToDateK(asOf, history));
   return xirr([
     for (final h in items) (h.returnStart, -h.initial),
     (asOf, proj),
@@ -187,7 +190,7 @@ List<int> writeReport(
   final totFees =
       holdings.fold(0.0, (a, h) => a + h.brokerFeesToDateK(asOf, history));
   final totPL = holdings.fold(0.0, (a, h) => a + h.profitLossK(asOf, history));
-  final xirrAll = _xirr(holdings, asOf);
+  final xirrAll = _xirr(holdings, asOf, history);
   final mix = <String, double>{};
   for (final h in holdings) {
     mix[h.protectionType] = (mix[h.protectionType] ?? 0) + h.initial;
@@ -216,6 +219,8 @@ List<int> writeReport(
       fmt: _cur, pct: xirrAll, qualifier: xirrAll != null ? '/ yr (XIRR)' : null);
   kv('Principal', DoubleCellValue(totInit * 1000), fmt: _cur);
   kv('Realized', DoubleCellValue(totReal * 1000), fmt: _cur);
+  kv('Balance', DoubleCellValue((totInit + totReal) * 1000),
+      fmt: _cur, qualifier: 'initial + realized');
   kv('Unrealized', DoubleCellValue(totUnreal * 1000),
       fmt: _cur,
       pct: totInit <= 0 ? null : totUnreal / totInit,
@@ -270,6 +275,8 @@ List<int> writeReport(
     put(0, row, TextCellValue(label), style: band());
     put(_iPrincipal, row, DoubleCellValue(init * 1000), style: band(f: _cur));
     put(_iRealized, row, DoubleCellValue(real * 1000), style: band(f: _cur));
+    put(_iBalance, row, DoubleCellValue((init + real) * 1000),
+        style: band(f: _cur));
     put(_iUnrealized, row, DoubleCellValue(unreal * 1000), style: band(f: _cur));
     if (fees != 0) {
       put(_iFees, row, DoubleCellValue(-fees * 1000), style: band(f: _cur));
@@ -282,10 +289,10 @@ List<int> writeReport(
     put(_iProjValue, row, DoubleCellValue(proj * 1000), style: band(f: _cur));
     put(_iIndexGain, row, DoubleCellValue(idxW), style: band(f: _pctF));
     if (init != 0) {
-      put(_iReturn, row, DoubleCellValue((proj - init) / init),
+      put(_iReturn, row, DoubleCellValue((proj - fees - init) / init),
           style: band(f: _pctF));
     }
-    final gx = _xirr(items, asOf);
+    final gx = _xirr(items, asOf, history);
     if (gx != null) {
       put(_iYield, row, DoubleCellValue(gx), style: band(f: _pctF));
     }
@@ -308,6 +315,8 @@ List<int> writeReport(
     put(_iPart, row, DoubleCellValue(h.participation), style: cellStyle(_pctF, fill: fill));
     put(_iPrincipal, row, DoubleCellValue(h.initial * 1000), style: cellStyle(_cur, fill: fill));
     put(_iRealized, row, DoubleCellValue(h.realized * 1000), style: cellStyle(_cur, fill: fill));
+    put(_iBalance, row, DoubleCellValue(h.balanceK * 1000),
+        style: cellStyle(_cur, fill: fill));
     put(_iUnrealized, row, DoubleCellValue(h.projGainDollarsK * 1000), style: cellStyle(_cur, fill: fill));
     put(_iFees, row,
         h.hasBrokerFees
@@ -321,8 +330,10 @@ List<int> writeReport(
         style: cellStyle(_pctF, fill: fill));
     put(_iProjValue, row, DoubleCellValue(h.projValueK * 1000), style: cellStyle(_cur, fill: fill));
     put(_iIndexGain, row, DoubleCellValue(h.indexGain), style: cellStyle(_pctF, fill: fill));
-    put(_iReturn, row, DoubleCellValue(h.totalReturnPct), style: cellStyle(_pctF, fill: fill));
-    put(_iYield, row, DoubleCellValue(h.lifeToDateYield(asOf)), style: cellStyle(_pctF, fill: fill));
+    put(_iReturn, row, DoubleCellValue(h.returnAfterFees(asOf, history)),
+        style: cellStyle(_pctF, fill: fill));
+    put(_iYield, row, DoubleCellValue(h.lifeToDateYield(asOf, history)),
+        style: cellStyle(_pctF, fill: fill));
     put(_iStrike, row, DoubleCellValue(h.strike), style: cellStyle(_numF, fill: fill));
     put(_iMaturity, row, _date(h.maturity), style: cellStyle(_dateF, fill: fill));
     put(_iReset, row, _date(h.nextReset), style: cellStyle(_dateF, fill: fill));
