@@ -46,8 +46,8 @@ class PortfolioStore extends ChangeNotifier {
   //  v4 (1.7.8): Balance added at 6 → v3 positions ≥ 6 move up 1.
   //  v5 (1.7.9): Total Value moved from 11 to 8 (before the fee columns) →
   //              v4 positions 8–10 move up 1 and 11 becomes 8.
-  //  v6 (1.7.10): Return % and Yield moved before the fee columns, right
-  //              after Total Value (see sortV5toV6).
+  //  v6 (1.7.10): Return %, Yield, Unrealized % and Index Gain moved before
+  //              the fee columns, right after Total Value (see sortV5toV6).
   static const _sortKey = 'sortColumn.v6';
   static const _sortKeyV5 = 'sortColumn.v5';
   static const _sortKeyV4 = 'sortColumn.v4';
@@ -76,13 +76,13 @@ class PortfolioStore extends ChangeNotifier {
 
   /// A v5 saved sort position as a v6 one. v5 order from 9: Fees to Date,
   /// Fees % of Gains, P/L, Return %, Unrealized %, Index Gain, Yield. v6:
-  /// Return %, Yield, Fees to Date, Fees % of Gains, P/L, Unrealized %,
-  /// Index Gain.
+  /// Return %, Yield, Unrealized %, Index Gain, Fees to Date,
+  /// Fees % of Gains, P/L.
   static int sortV5toV6(int v5) => switch (v5) {
         12 => 9, // Return %
         15 => 10, // Yield
-        9 || 10 || 11 => v5 + 2, // Fees to Date, Fees % of Gains, P/L
-        13 || 14 => v5 + 1, // Unrealized %, Index Gain
+        13 || 14 => v5 - 2, // Unrealized %, Index Gain
+        9 || 10 || 11 => v5 + 4, // Fees to Date, Fees % of Gains, P/L
         _ => v5,
       };
 
@@ -106,7 +106,7 @@ class PortfolioStore extends ChangeNotifier {
   static const _nudgedKey = 'nudgedEncryption.v1';
 
   /// Default sort column index = "Index Gain" in PortfolioTable's column list.
-  static const defaultSortColumn = 15;
+  static const defaultSortColumn = 12;
 
   /// Hour (local, 24h) at/after which the once-per-day post-close refresh fires.
   /// 17:00 ≈ the 5 PM ET market-data publish (assumes an ET user).

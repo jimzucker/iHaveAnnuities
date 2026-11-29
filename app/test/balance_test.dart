@@ -76,13 +76,13 @@ void main() {
         closeTo(h.realized - h.brokerFeesToDateK(_asOf), 1e-9));
   });
 
-  test('table order: contract sum, Return % and Yield, then fees and P/L', () {
+  test('table order: contract sum, returns, index, then fees and P/L', () {
     final labels = PortfolioTable.columnLabels(_cs);
     final at = labels.indexOf('Initial');
     expect(labels.sublist(at, at + 12), [
       'Initial', 'Realized', 'Balance', 'Unrealized \$', 'Total Value',
-      'Return %', 'Yield', 'Fees to Date', 'Fees % of Gains', 'P/L',
-      'Unrealized %', 'Index Gain',
+      'Return %', 'Yield', 'Unrealized %', 'Index Gain', 'Fees to Date',
+      'Fees % of Gains', 'P/L',
     ]);
   });
 
@@ -114,8 +114,8 @@ void main() {
     final xs = [
       for (final l in const [
         'Initial', 'Realized', 'Balance', 'Unrealized \$', 'Total Value',
-        'Yield', 'Fees to Date', 'Fees % of Gains', 'P/L', 'Unrealized %',
-        'Index Gain',
+        'Yield', 'Unrealized %', 'Index Gain', 'Fees to Date',
+        'Fees % of Gains', 'P/L',
       ])
         tester.getTopLeft(find.text(l).first).dx
     ];
@@ -133,9 +133,10 @@ void main() {
         .whereType<String>()
         .toList();
     final at = head.indexOf('Principal');
-    expect(head.sublist(at, at + 10), [
+    expect(head.sublist(at, at + 11), [
       'Principal', 'Realized', 'Balance', 'Unrealized \$', 'Projected Value',
-      'Return %', 'Yield', 'Fees to Date', 'Fees % of Gains', 'P/L',
+      'Return %', 'Yield', 'Index Gain', 'Fees to Date', 'Fees % of Gains',
+      'P/L',
     ]);
   });
 

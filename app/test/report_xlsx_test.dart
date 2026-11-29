@@ -312,9 +312,9 @@ void main() {
     }
 
     // 5 Principal, 6 Realized, 7 Balance, 8 Unrealized $, 9 Projected Value,
-    // 12 Fees to Date, 14 P/L (10 Return %, 11 Yield and 13 Fees % of Gains
-    // are ratios that don't add up).
-    for (final col in const [5, 6, 7, 8, 9, 12, 14]) {
+    // 13 Fees to Date, 15 P/L (10 Return %, 11 Yield, 12 Index Gain and
+    // 14 Fees % of Gains are ratios that don't add up).
+    for (final col in const [5, 6, 7, 8, 9, 13, 15]) {
       expect(groupSum(col), closeTo(totalOf(col), 1e-6),
           reason: 'column $col: group subtotals do not reconcile to TOTAL');
     }
