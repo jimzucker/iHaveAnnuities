@@ -651,9 +651,11 @@ void main() {
     test('Fees to Date, Fees % of Gains, P/L follow Unrealized \$', () {
       final labels = PortfolioTable.columnLabels(cs);
       final at = labels.indexOf('Unrealized \$');
-      // The contract's running sum ends at Total Value, then the fee columns.
-      expect(labels.sublist(at, at + 5), [
-        'Unrealized \$', 'Total Value', 'Fees to Date', 'Fees % of Gains', 'P/L'
+      // The contract's running sum ends at Total Value, then Return % and
+      // Yield, then the fee columns.
+      expect(labels.sublist(at, at + 9), [
+        'Unrealized \$', 'Total Value', 'Return %', 'Yield', 'Unrealized %',
+        'Index Gain', 'Fees to Date', 'Fees % of Gains', 'P/L'
       ]);
       // The default sort is still Index Gain, as before these were added.
       expect(labels[PortfolioStore.defaultSortColumn], 'Index Gain');
@@ -682,7 +684,7 @@ void main() {
       await store.init();
       await store.setSort(plCol(), false);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('sortColumn.v5'), plCol());
+      expect(prefs.getInt('sortColumn.v6'), plCol());
       expect(prefs.getInt('sortColumn.v1'), 3); // older versions keep theirs
       final again = PortfolioStore();
       await again.init();
@@ -1217,9 +1219,9 @@ void main() {
       final head = rows.firstWhere((r) => r.contains('Unrealized \$'));
       final names = head.whereType<String>().toList();
       final u = names.indexOf('Unrealized \$');
-      expect(names.sublist(u, u + 5), [
-        'Unrealized \$', 'Projected Value', 'Fees to Date', 'Fees % of Gains',
-        'P/L'
+      expect(names.sublist(u, u + 8), [
+        'Unrealized \$', 'Projected Value', 'Return %', 'Yield', 'Index Gain',
+        'Fees to Date', 'Fees % of Gains', 'P/L'
       ]);
       expect(names.sublist(names.length - 2), ['Broker', 'Fee %']);
     });

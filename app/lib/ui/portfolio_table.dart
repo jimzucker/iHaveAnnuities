@@ -185,34 +185,6 @@ class PortfolioTable extends StatelessWidget {
             (h, _, _) => _t(moneyK(h.projValueK)),
             fixedWidth: 120,
             tooltip: 'Value projected at the next reset, using today\'s index levels'),
-        // Broker fees so far, shown as a negative amount (money out).
-        _Col('Fees to Date', true, (h, a) => -h.brokerFeesToDateK(a, history),
-            (h, a, cs) {
-          if (!h.hasBrokerFees) return _t('');
-          final v = -h.brokerFeesToDateK(a, history);
-          return DataCell(
-              Text(moneyK(v), style: TextStyle(color: lossColor(v, cs))));
-        },
-            fixedWidth: 112,
-            tooltip: 'Broker fees charged so far: each year since the start, '
-                'fee % × the balance (Initial + Realized) when that year began'),
-        // Broker fees so far as a share of the gains before fees.
-        _Col('Fees % of Gains', true,
-            (h, a) => h.brokerFeesPctOfGains(a, history) ?? double.infinity,
-            (h, a, _) {
-          final v = h.brokerFeesPctOfGains(a, history);
-          return _t(v == null ? '' : pct(v));
-        },
-            fixedWidth: 104,
-            tooltip: 'Fees to Date ÷ (Realized + Unrealized \$). Blank with no '
-                'fees or no gain'),
-        // Profit or loss after broker fees charged so far.
-        _Col('P/L', true, (h, a) => h.profitLossK(a, history),
-            (h, a, cs) => DataCell(Text(moneyK(h.profitLossK(a, history)),
-                style: TextStyle(
-                    color: lossColor(h.profitLossK(a, history), cs)))),
-            fixedWidth: 112,
-            tooltip: 'Realized + Unrealized \$ − broker fees so far'),
         // All-in return on principal: (Total Value − Initial) / Initial.
         // Only losses are flagged red (matching Unrealized $ / Index Gain).
         _Col('Return %', true, (h, a) => h.returnAfterFees(a, history),
@@ -223,6 +195,17 @@ class PortfolioTable extends StatelessWidget {
             fixedWidth: 112,
             tooltip: 'Return on Initial after broker fees: (Total Value − '
                 'Fees to Date − Initial) / Initial'),
+        // Life-to-date yield: annualized (CAGR) return since the open date using
+        // the current projected value; cumulative (un-annualized) under 1 year.
+        _Col('Yield', true, (h, a) => h.lifeToDateYield(a, history),
+            (h, a, cs) => DataCell(Text(
+                h.initial <= 0 ? '' : pctSigned(h.lifeToDateYield(a, history)),
+                style: TextStyle(
+                    color: lossColor(h.lifeToDateYield(a, history), cs)))),
+            fixedWidth: 92,
+            tooltip: 'Annualized return since inception after broker fees '
+                '(life-to-date, current value − fees to date); under 1 year '
+                'shows cumulative return'),
         // Projected payoff %, highlighted by status: red loss / amber when the
         // cap is reached. A single amber lock (with a tooltip) flags ONLY a
         // capped-out product — below-cap and uncapped show no icon, so the lock
@@ -252,17 +235,34 @@ class PortfolioTable extends StatelessWidget {
         }, fixedWidth: 112), // match "Unrealized $" so the headers wrap alike
         _Col('Index Gain', true, (h, _) => h.indexGain, (h, _, cs) => _signed(h.indexGain, cs),
             fixedWidth: 92),
-        // Life-to-date yield: annualized (CAGR) return since the open date using
-        // the current projected value; cumulative (un-annualized) under 1 year.
-        _Col('Yield', true, (h, a) => h.lifeToDateYield(a, history),
-            (h, a, cs) => DataCell(Text(
-                h.initial <= 0 ? '' : pctSigned(h.lifeToDateYield(a, history)),
+        // Broker fees so far, shown as a negative amount (money out).
+        _Col('Fees to Date', true, (h, a) => -h.brokerFeesToDateK(a, history),
+            (h, a, cs) {
+          if (!h.hasBrokerFees) return _t('');
+          final v = -h.brokerFeesToDateK(a, history);
+          return DataCell(
+              Text(moneyK(v), style: TextStyle(color: lossColor(v, cs))));
+        },
+            fixedWidth: 112,
+            tooltip: 'Broker fees charged so far: each year since the start, '
+                'fee % × the balance (Initial + Realized) when that year began'),
+        // Broker fees so far as a share of the gains before fees.
+        _Col('Fees % of Gains', true,
+            (h, a) => h.brokerFeesPctOfGains(a, history) ?? double.infinity,
+            (h, a, _) {
+          final v = h.brokerFeesPctOfGains(a, history);
+          return _t(v == null ? '' : pct(v));
+        },
+            fixedWidth: 104,
+            tooltip: 'Fees to Date ÷ (Realized + Unrealized \$). Blank with no '
+                'fees or no gain'),
+        // Profit or loss after broker fees charged so far.
+        _Col('P/L', true, (h, a) => h.profitLossK(a, history),
+            (h, a, cs) => DataCell(Text(moneyK(h.profitLossK(a, history)),
                 style: TextStyle(
-                    color: lossColor(h.lifeToDateYield(a, history), cs)))),
-            fixedWidth: 92,
-            tooltip: 'Annualized return since inception after broker fees '
-                '(life-to-date, current value − fees to date); under 1 year '
-                'shows cumulative return'),
+                    color: lossColor(h.profitLossK(a, history), cs)))),
+            fixedWidth: 112,
+            tooltip: 'Realized + Unrealized \$ − broker fees so far'),
         // Timing (monitor)
         _Col('Next Reset', false, (h, _) => h.nextReset, (h, _, _) => _t(date(h.nextReset)),
             fixedWidth: 92),
