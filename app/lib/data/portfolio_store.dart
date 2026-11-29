@@ -239,6 +239,13 @@ class PortfolioStore extends ChangeNotifier {
   /// Total UNREALIZED gain (excludes realized): projValue = initial + realized + gain.
   double get totalProjGain => totalProjValue - totalInitial - totalRealized;
 
+  /// Broker fees to date across the book, in $000 (as of the price date).
+  double get totalFeesToDateK {
+    final asOf = _market?.asOf ?? DateTime.now();
+    return _holdings.fold(
+        0.0, (s, h) => s + h.brokerFeesToDateK(asOf, _resetHistory));
+  }
+
   /// Money-weighted annualized return (XIRR) for the whole book: each holding's
   /// principal is an outflow at its open date, today's total value the inflow.
   /// Correctly handles contracts opened on different dates. Null when it can't
@@ -247,14 +254,16 @@ class PortfolioStore extends ChangeNotifier {
 
   /// Money-weighted annualized return (XIRR) for an arbitrary subset — a table
   /// group or the whole book. Each holding's principal is an outflow at its
-  /// return-start date, the subset's projected value the inflow at [asOf]. Same
+  /// return-start date, the subset's projected value less broker fees to date
+  /// the inflow at [asOf] (after fees; unchanged with no fees). Same
   /// convention as [portfolioXirr]; null when unsolvable (no market date, empty,
   /// or degenerate flows).
   double? xirrFor(Iterable<Holding> items) {
     final asOf = _market?.asOf;
     final list = items.toList();
     if (asOf == null || list.isEmpty) return null;
-    final projValue = list.fold(0.0, (s, h) => s + h.projValueK);
+    final projValue = list.fold(0.0,
+        (s, h) => s + h.projValueK - h.brokerFeesToDateK(asOf, _resetHistory));
     final flows = <(DateTime, double)>[
       for (final h in list) (h.returnStart, -h.initial),
       (asOf, projValue),

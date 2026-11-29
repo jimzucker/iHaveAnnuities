@@ -255,19 +255,24 @@ class Holding {
   double get realizedPct => initial == 0 ? 0 : realized / initial;
 
   /// All-in projected return: (projected value − principal) / principal =
-  /// realized% + unrealized%. 0 when there is no principal.
+  /// realized% + unrealized%. 0 when there is no principal. Before fees.
   double get totalReturnPct => initial == 0 ? 0 : (projValueK - initial) / initial;
 
-  /// Life-to-date yield as of [asOf]: the annualized return since [returnStart]
-  /// (inception when set, else the open date) using the current projected value
-  /// (so it counts realized income + the current unrealized mark). For holdings
-  /// under a year it returns the plain cumulative return, since annualizing a
-  /// partial year overstates wildly.
-  double lifeToDateYield(DateTime asOf) {
+  /// Return after broker fees = P/L ÷ initial = (total value − initial −
+  /// fees to date) ÷ initial. Same as [totalReturnPct] with no fees.
+  double returnAfterFees(DateTime asOf, [List<ResetEvent> history = const []]) =>
+      initial == 0 ? 0 : profitLossK(asOf, history) / initial;
+
+  /// Life-to-date yield as of [asOf], after broker fees: the annualized return
+  /// since [returnStart] (inception when set, else the open date) from initial
+  /// to today's value less fees to date (realized income + the current
+  /// unrealized mark − fees). For holdings under a year it returns the plain
+  /// cumulative return, since annualizing a partial year overstates wildly.
+  double lifeToDateYield(DateTime asOf, [List<ResetEvent> history = const []]) {
     if (initial <= 0) return 0;
     final days = asOf.difference(returnStart).inDays;
     if (days <= 0) return 0;
-    final ratio = projValueK / initial;
+    final ratio = (projValueK - brokerFeesToDateK(asOf, history)) / initial;
     if (ratio <= 0) return -1; // total loss — avoid pow() of a non-positive base
     final cumulative = ratio - 1;
     final years = days / 365.25;

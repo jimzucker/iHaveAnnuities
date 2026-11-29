@@ -137,9 +137,11 @@ class _ProjectedBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final gain = store.totalProjGain; // unrealized $ (000)
     final pct = store.totalInitial <= 0 ? 0.0 : gain / store.totalInitial;
+    // After broker fees, like the table's Return % / Yield.
     final retPct = store.totalInitial <= 0
         ? 0.0
-        : (store.totalProjValue - store.totalInitial) / store.totalInitial;
+        : (store.totalProjValue - store.totalFeesToDateK - store.totalInitial) /
+            store.totalInitial;
     final realPct =
         store.totalInitial <= 0 ? 0.0 : store.totalRealized / store.totalInitial;
     // Money-weighted annualized return (XIRR); fall back to cumulative when it
