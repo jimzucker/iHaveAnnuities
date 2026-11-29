@@ -258,14 +258,14 @@ class _KeyFigures extends StatelessWidget {
       cell('P/L', moneyK(h.profitLossK(asOf, history)),
           color: gainColor(h.profitLossK(asOf, history), cs), big: true,
           sub: h.hasBrokerFees ? 'after fees' : null),
-      cell('Unrealized %', pctSigned(h.projGain),
-          color: gainColor(h.projGain, cs), big: true),
-      cell('Index Gain', pctSigned(h.indexGain),
-          color: gainColor(h.indexGain, cs), big: true),
       cell('Yield',
           h.initial <= 0 ? '—' : pctSigned(h.lifeToDateYield(asOf, history)),
           color: lossColor(h.lifeToDateYield(asOf, history), cs), big: true,
           sub: h.hasBrokerFees && h.initial > 0 ? 'after fees' : null),
+      cell('Unrealized %', pctSigned(h.projGain),
+          color: gainColor(h.projGain, cs), big: true),
+      cell('Index Gain', pctSigned(h.indexGain),
+          color: gainColor(h.indexGain, cs), big: true),
     ];
     // Show the floor level alongside the type (e.g. "Floor 0.00%"); None has no
     // floor to show.

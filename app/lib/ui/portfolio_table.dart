@@ -223,6 +223,17 @@ class PortfolioTable extends StatelessWidget {
             fixedWidth: 112,
             tooltip: 'Return on Initial after broker fees: (Total Value − '
                 'Fees to Date − Initial) / Initial'),
+        // Life-to-date yield: annualized (CAGR) return since the open date using
+        // the current projected value; cumulative (un-annualized) under 1 year.
+        _Col('Yield', true, (h, a) => h.lifeToDateYield(a, history),
+            (h, a, cs) => DataCell(Text(
+                h.initial <= 0 ? '' : pctSigned(h.lifeToDateYield(a, history)),
+                style: TextStyle(
+                    color: lossColor(h.lifeToDateYield(a, history), cs)))),
+            fixedWidth: 92,
+            tooltip: 'Annualized return since inception after broker fees '
+                '(life-to-date, current value − fees to date); under 1 year '
+                'shows cumulative return'),
         // Projected payoff %, highlighted by status: red loss / amber when the
         // cap is reached. A single amber lock (with a tooltip) flags ONLY a
         // capped-out product — below-cap and uncapped show no icon, so the lock
@@ -252,17 +263,6 @@ class PortfolioTable extends StatelessWidget {
         }, fixedWidth: 112), // match "Unrealized $" so the headers wrap alike
         _Col('Index Gain', true, (h, _) => h.indexGain, (h, _, cs) => _signed(h.indexGain, cs),
             fixedWidth: 92),
-        // Life-to-date yield: annualized (CAGR) return since the open date using
-        // the current projected value; cumulative (un-annualized) under 1 year.
-        _Col('Yield', true, (h, a) => h.lifeToDateYield(a, history),
-            (h, a, cs) => DataCell(Text(
-                h.initial <= 0 ? '' : pctSigned(h.lifeToDateYield(a, history)),
-                style: TextStyle(
-                    color: lossColor(h.lifeToDateYield(a, history), cs)))),
-            fixedWidth: 92,
-            tooltip: 'Annualized return since inception after broker fees '
-                '(life-to-date, current value − fees to date); under 1 year '
-                'shows cumulative return'),
         // Timing (monitor)
         _Col('Next Reset', false, (h, _) => h.nextReset, (h, _, _) => _t(date(h.nextReset)),
             fixedWidth: 92),

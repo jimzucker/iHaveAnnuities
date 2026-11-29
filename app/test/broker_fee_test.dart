@@ -682,7 +682,7 @@ void main() {
       await store.init();
       await store.setSort(plCol(), false);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('sortColumn.v5'), plCol());
+      expect(prefs.getInt('sortColumn.v6'), plCol());
       expect(prefs.getInt('sortColumn.v1'), 3); // older versions keep theirs
       final again = PortfolioStore();
       await again.init();
