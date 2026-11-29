@@ -654,8 +654,8 @@ void main() {
       // The contract's running sum ends at Total Value, then Return % and
       // Yield, then the fee columns.
       expect(labels.sublist(at, at + 9), [
-        'Unrealized \$', 'Total Value', 'Return %', 'Yield', 'Unrealized %',
-        'Index Gain', 'Fees to Date', 'Fees % of Gains', 'P/L'
+        'Unrealized \$', 'Total Value', 'Fees to Date', 'P/L', 'Return %',
+        'Yield', 'Unrealized %', 'Index Gain', 'Fees % of Gains'
       ]);
       // The default sort is still Index Gain, as before these were added.
       expect(labels[PortfolioStore.defaultSortColumn], 'Index Gain');
@@ -684,7 +684,7 @@ void main() {
       await store.init();
       await store.setSort(plCol(), false);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('sortColumn.v6'), plCol());
+      expect(prefs.getInt('sortColumn.v7'), plCol());
       expect(prefs.getInt('sortColumn.v1'), 3); // older versions keep theirs
       final again = PortfolioStore();
       await again.init();
@@ -971,11 +971,10 @@ void main() {
       expect(BandAggregates.of([noGain], asOf: asOf).feesPctOfGains, isNull);
     });
 
-    test('the column sits between Fees to Date and P/L', () {
+    test('the column sits right after Index Gain', () {
       final labels = PortfolioTable.columnLabels(cs);
       final at = labels.indexOf('Fees % of Gains');
-      expect(labels.sublist(at - 1, at + 2),
-          ['Fees to Date', 'Fees % of Gains', 'P/L']);
+      expect(labels[at - 1], 'Index Gain');
     });
 
     // The column order 1.7.1 and 1.7.2 saved sort positions against.
@@ -1030,7 +1029,8 @@ void main() {
           findsNWidgets(2));
     });
 
-    testWidgets('the detail page shows it just left of P/L', (tester) async {
+    testWidgets('the detail page shows it right after Index Gain',
+        (tester) async {
       tester.view.physicalSize = const Size(1400, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -1047,8 +1047,8 @@ void main() {
       expect(find.text(pct(h.brokerFeesPctOfGains(_market.asOf)!)),
           findsOneWidget);
       double x(String t) => tester.getTopLeft(find.text(t).first).dx;
-      expect(x('Fees to Date'), lessThan(x('Fees % of Gains')));
-      expect(x('Fees % of Gains'), lessThan(x('P/L')));
+      expect(x('P/L'), lessThan(x('Index Gain')));
+      expect(x('Index Gain'), lessThan(x('Fees % of Gains')));
     });
 
     testWidgets('the detail page shows a dash when there is no gain',
@@ -1220,8 +1220,8 @@ void main() {
       final names = head.whereType<String>().toList();
       final u = names.indexOf('Unrealized \$');
       expect(names.sublist(u, u + 8), [
-        'Unrealized \$', 'Projected Value', 'Return %', 'Yield', 'Index Gain',
-        'Fees to Date', 'Fees % of Gains', 'P/L'
+        'Unrealized \$', 'Projected Value', 'Fees to Date', 'P/L', 'Return %',
+        'Yield', 'Index Gain', 'Fees % of Gains'
       ]);
       expect(names.sublist(names.length - 2), ['Broker', 'Fee %']);
     });

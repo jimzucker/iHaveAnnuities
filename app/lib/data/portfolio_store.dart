@@ -48,7 +48,10 @@ class PortfolioStore extends ChangeNotifier {
   //              v4 positions 8–10 move up 1 and 11 becomes 8.
   //  v6 (1.7.10): Return %, Yield, Unrealized % and Index Gain moved before
   //              the fee columns, right after Total Value (see sortV5toV6).
-  static const _sortKey = 'sortColumn.v6';
+  //  v7 (1.7.11): Fees to Date and P/L moved to right after Total Value;
+  //              Fees % of Gains moved after Index Gain (see sortV6toV7).
+  static const _sortKey = 'sortColumn.v7';
+  static const _sortKeyV6 = 'sortColumn.v6';
   static const _sortKeyV5 = 'sortColumn.v5';
   static const _sortKeyV4 = 'sortColumn.v4';
   static const _sortKeyV3 = 'sortColumn.v3';
@@ -73,6 +76,18 @@ class PortfolioStore extends ChangeNotifier {
 
   /// A v3 saved sort position as a v4 one.
   static int sortV3toV4(int v3) => v3 >= balanceColumn ? v3 + 1 : v3;
+
+  /// A v6 saved sort position as a v7 one. v6 order from 9: Return %, Yield,
+  /// Unrealized %, Index Gain, Fees to Date, Fees % of Gains, P/L. v7:
+  /// Fees to Date, P/L, Return %, Yield, Unrealized %, Index Gain,
+  /// Fees % of Gains.
+  static int sortV6toV7(int v6) => switch (v6) {
+        13 => 9, // Fees to Date
+        15 => 10, // P/L
+        9 || 10 || 11 || 12 => v6 + 2, // Return %, Yield, Unrealized %, Index Gain
+        14 => 15, // Fees % of Gains
+        _ => v6,
+      };
 
   /// A v5 saved sort position as a v6 one. v5 order from 9: Fees to Date,
   /// Fees % of Gains, P/L, Return %, Unrealized %, Index Gain, Yield. v6:
@@ -106,7 +121,7 @@ class PortfolioStore extends ChangeNotifier {
   static const _nudgedKey = 'nudgedEncryption.v1';
 
   /// Default sort column index = "Index Gain" in PortfolioTable's column list.
-  static const defaultSortColumn = 12;
+  static const defaultSortColumn = 14;
 
   /// Hour (local, 24h) at/after which the once-per-day post-close refresh fires.
   /// 17:00 ≈ the 5 PM ET market-data publish (assumes an ET user).
@@ -359,17 +374,22 @@ class PortfolioStore extends ChangeNotifier {
         v2 = prefs.getInt(_sortKeyV2),
         v3 = prefs.getInt(_sortKeyV3),
         v4 = prefs.getInt(_sortKeyV4),
-        v5 = prefs.getInt(_sortKeyV5);
+        v5 = prefs.getInt(_sortKeyV5),
+        v6 = prefs.getInt(_sortKeyV6);
     // Carry the newest older setting forward one step at a time.
     int? from(int? v, int Function(int) step) => v == null ? null : step(v);
-    // `asV5` is the newest older setting as a v5 (1.7.9) position.
-    final asV5 = v5 ??
-        from(v4, sortV4toV5) ??
-        from(v3, (v) => sortV4toV5(sortV3toV4(v))) ??
-        from(v2, (v) => sortV4toV5(sortV3toV4(sortV2toV3(v)))) ??
-        from(v1, (v) => sortV4toV5(sortV3toV4(sortV2toV3(sortV1toV2(v)))));
+    // `asV6` is the newest older setting as a v6 (1.7.10) position.
+    final asV6 = v6 ??
+        from(v5, sortV5toV6) ??
+        from(v4, (v) => sortV5toV6(sortV4toV5(v))) ??
+        from(v3, (v) => sortV5toV6(sortV4toV5(sortV3toV4(v)))) ??
+        from(v2, (v) => sortV5toV6(sortV4toV5(sortV3toV4(sortV2toV3(v))))) ??
+        from(
+            v1,
+            (v) => sortV5toV6(
+                sortV4toV5(sortV3toV4(sortV2toV3(sortV1toV2(v))))));
     _sortColumn = prefs.getInt(_sortKey) ??
-        (asV5 == null ? defaultSortColumn : sortV5toV6(asV5));
+        (asV6 == null ? defaultSortColumn : sortV6toV7(asV6));
     _sortAscending = prefs.getBool(_ascKey) ?? true;
     _fullColumns = prefs.getBool(_fullColKey) ?? true;
     _groupBy = prefs.getString(_groupByKey) ?? '';

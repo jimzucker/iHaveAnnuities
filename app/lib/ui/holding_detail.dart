@@ -246,6 +246,13 @@ class _KeyFigures extends StatelessWidget {
       cell('Total Value', moneyK(h.projValueK), big: true,
           sub: h.initial <= 0 ? null : pctSigned(h.totalReturnPct),
           subColor: lossColor(h.totalReturnPct, cs)),
+      if (h.hasBrokerFees)
+        cell('Fees to Date', moneyK(-h.brokerFeesToDateK(asOf, history)),
+            color: lossColor(-h.brokerFeesToDateK(asOf, history), cs),
+            big: true),
+      cell('P/L', moneyK(h.profitLossK(asOf, history)),
+          color: gainColor(h.profitLossK(asOf, history), cs), big: true,
+          sub: h.hasBrokerFees ? 'after fees' : null),
       cell('Yield',
           h.initial <= 0 ? '—' : pctSigned(h.lifeToDateYield(asOf, history)),
           color: lossColor(h.lifeToDateYield(asOf, history), cs), big: true,
@@ -255,17 +262,10 @@ class _KeyFigures extends StatelessWidget {
       cell('Index Gain', pctSigned(h.indexGain),
           color: gainColor(h.indexGain, cs), big: true),
       if (h.hasBrokerFees)
-        cell('Fees to Date', moneyK(-h.brokerFeesToDateK(asOf, history)),
-            color: lossColor(-h.brokerFeesToDateK(asOf, history), cs),
-            big: true),
-      if (h.hasBrokerFees)
         cell('Fees % of Gains', () {
           final v = h.brokerFeesPctOfGains(asOf, history);
           return v == null ? '—' : pct(v);
         }(), big: true),
-      cell('P/L', moneyK(h.profitLossK(asOf, history)),
-          color: gainColor(h.profitLossK(asOf, history), cs), big: true,
-          sub: h.hasBrokerFees ? 'after fees' : null),
     ];
     // Show the floor level alongside the type (e.g. "Floor 0.00%"); None has no
     // floor to show.
