@@ -196,16 +196,6 @@ class PortfolioTable extends StatelessWidget {
             fixedWidth: 112,
             tooltip: 'Broker fees charged so far: each year since the start, '
                 'fee % × the balance (Initial + Realized) when that year began'),
-        // Broker fees so far as a share of the gains before fees.
-        _Col('Fees % of Gains', true,
-            (h, a) => h.brokerFeesPctOfGains(a, history) ?? double.infinity,
-            (h, a, _) {
-          final v = h.brokerFeesPctOfGains(a, history);
-          return _t(v == null ? '' : pct(v));
-        },
-            fixedWidth: 104,
-            tooltip: 'Fees to Date ÷ (Realized + Unrealized \$). Blank with no '
-                'fees or no gain'),
         // Profit or loss after broker fees charged so far.
         _Col('P/L', true, (h, a) => h.profitLossK(a, history),
             (h, a, cs) => DataCell(Text(moneyK(h.profitLossK(a, history)),
@@ -263,6 +253,16 @@ class PortfolioTable extends StatelessWidget {
         }, fixedWidth: 112), // match "Unrealized $" so the headers wrap alike
         _Col('Index Gain', true, (h, _) => h.indexGain, (h, _, cs) => _signed(h.indexGain, cs),
             fixedWidth: 92),
+        // Broker fees so far as a share of the gains before fees.
+        _Col('Fees % of Gains', true,
+            (h, a) => h.brokerFeesPctOfGains(a, history) ?? double.infinity,
+            (h, a, _) {
+          final v = h.brokerFeesPctOfGains(a, history);
+          return _t(v == null ? '' : pct(v));
+        },
+            fixedWidth: 104,
+            tooltip: 'Fees to Date ÷ (Realized + Unrealized \$). Blank with no '
+                'fees or no gain'),
         // Timing (monitor)
         _Col('Next Reset', false, (h, _) => h.nextReset, (h, _, _) => _t(date(h.nextReset)),
             fixedWidth: 92),

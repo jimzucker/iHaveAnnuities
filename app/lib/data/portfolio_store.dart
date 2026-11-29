@@ -48,8 +48,8 @@ class PortfolioStore extends ChangeNotifier {
   //              v4 positions 8–10 move up 1 and 11 becomes 8.
   //  v6 (1.7.10): Return %, Yield, Unrealized % and Index Gain moved before
   //              the fee columns, right after Total Value (see sortV5toV6).
-  //  v7 (1.7.11): Fees to Date, Fees % of Gains and P/L moved back to right
-  //              after Total Value, before Return % (see sortV6toV7).
+  //  v7 (1.7.11): Fees to Date and P/L moved to right after Total Value;
+  //              Fees % of Gains moved after Index Gain (see sortV6toV7).
   static const _sortKey = 'sortColumn.v7';
   static const _sortKeyV6 = 'sortColumn.v6';
   static const _sortKeyV5 = 'sortColumn.v5';
@@ -78,11 +78,14 @@ class PortfolioStore extends ChangeNotifier {
   static int sortV3toV4(int v3) => v3 >= balanceColumn ? v3 + 1 : v3;
 
   /// A v6 saved sort position as a v7 one. v6 order from 9: Return %, Yield,
-  /// Unrealized %, Index Gain, Fees to Date, Fees % of Gains, P/L. v7: the
-  /// three fee columns first, then Return %, Yield, Unrealized %, Index Gain.
+  /// Unrealized %, Index Gain, Fees to Date, Fees % of Gains, P/L. v7:
+  /// Fees to Date, P/L, Return %, Yield, Unrealized %, Index Gain,
+  /// Fees % of Gains.
   static int sortV6toV7(int v6) => switch (v6) {
-        13 || 14 || 15 => v6 - 4, // Fees to Date, Fees % of Gains, P/L
-        9 || 10 || 11 || 12 => v6 + 3, // Return %, Yield, Unrealized %, Index Gain
+        13 => 9, // Fees to Date
+        15 => 10, // P/L
+        9 || 10 || 11 || 12 => v6 + 2, // Return %, Yield, Unrealized %, Index Gain
+        14 => 15, // Fees % of Gains
         _ => v6,
       };
 
@@ -118,7 +121,7 @@ class PortfolioStore extends ChangeNotifier {
   static const _nudgedKey = 'nudgedEncryption.v1';
 
   /// Default sort column index = "Index Gain" in PortfolioTable's column list.
-  static const defaultSortColumn = 15;
+  static const defaultSortColumn = 14;
 
   /// Hour (local, 24h) at/after which the once-per-day post-close refresh fires.
   /// 17:00 ≈ the 5 PM ET market-data publish (assumes an ET user).

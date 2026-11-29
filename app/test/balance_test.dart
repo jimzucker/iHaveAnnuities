@@ -81,8 +81,8 @@ void main() {
     final at = labels.indexOf('Initial');
     expect(labels.sublist(at, at + 12), [
       'Initial', 'Realized', 'Balance', 'Unrealized \$', 'Total Value',
-      'Fees to Date', 'Fees % of Gains', 'P/L', 'Return %', 'Yield',
-      'Unrealized %', 'Index Gain',
+      'Fees to Date', 'P/L', 'Return %', 'Yield', 'Unrealized %',
+      'Index Gain', 'Fees % of Gains',
     ]);
   });
 
@@ -114,8 +114,8 @@ void main() {
     final xs = [
       for (final l in const [
         'Initial', 'Realized', 'Balance', 'Unrealized \$', 'Total Value',
-        'Fees to Date', 'Fees % of Gains', 'P/L', 'Yield', 'Unrealized %',
-        'Index Gain',
+        'Fees to Date', 'P/L', 'Yield', 'Unrealized %', 'Index Gain',
+        'Fees % of Gains',
       ])
         tester.getTopLeft(find.text(l).first).dx
     ];
@@ -135,8 +135,8 @@ void main() {
     final at = head.indexOf('Principal');
     expect(head.sublist(at, at + 11), [
       'Principal', 'Realized', 'Balance', 'Unrealized \$', 'Projected Value',
-      'Fees to Date', 'Fees % of Gains', 'P/L', 'Return %', 'Yield',
-      'Index Gain',
+      'Fees to Date', 'P/L', 'Return %', 'Yield', 'Index Gain',
+      'Fees % of Gains',
     ]);
   });
 
