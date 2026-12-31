@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iHaveAnnuities</title>
+<meta name="description" content="Free web app that tracks index-linked annuities and structured notes: caps, floors, buffers and barriers. Your portfolio stays in your browser.">
+<meta property="og:title" content="iHaveAnnuities">
+<meta property="og:description" content="See what your index-linked annuities are worth today, and what a market drop would do to them.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jimzucker.github.io/iHaveAnnuities/about.html">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="canonical" href="https://jimzucker.github.io/iHaveAnnuities/about.html">
+<!-- Copyright 2026 Jim Zucker. SPDX-License-Identifier: LicenseRef-Proprietary -->
+<!-- Self-contained: no fonts, scripts or trackers from other sites. -->
+<style>
+:root{color-scheme:light dark;--navy:#1f3a5f;--bg:light-dark(#fff,#0f1a2a);--ink:light-dark(#14243a,#e8eef6);--soft:light-dark(#4b5b70,#a9b8cb);--line:light-dark(#d5dce5,#2d3f58);--loss:light-dark(#b00020,#ff8080)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p{margin:0}h1,h2{line-height:1.08;letter-spacing:-.025em;font-weight:750;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,52px)}h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:19px}
+section,header,footer{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.in{max-width:1160px;margin:auto}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid #4ade80;outline-offset:3px}
+.btn{display:inline-block;background:#4ade80;color:#0c2036;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:8px}
+.btn:hover{background:#7ae9a3}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff;padding-top:24px}
+nav{display:flex;justify-content:space-between;gap:16px;margin-bottom:clamp(28px,4vw,52px)}nav b{font-size:18px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,60px);align-items:center}
+.hero p{margin:18px 0 26px;color:#d3deec;max-width:46ch}
+.act{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+#read{font-size:clamp(19px,2vw,23px);line-height:1.35;font-weight:650;min-height:2.7em;color:#fff;margin:0}
+#c{display:block;width:100%;height:clamp(240px,30vw,340px);margin:8px 0 14px}
+#c text{fill:#c3d1e3;font:13px system-ui,sans-serif}
+fieldset{border:0;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+legend{padding:0;margin-bottom:6px;font-size:15px;color:#d3deec}
+fieldset label{position:relative;display:grid;place-items:center;min-height:44px;border:1px solid #6d86a6;border-radius:8px;font-size:15px;cursor:pointer}
+fieldset input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+fieldset label:has(:checked){background:#fff;color:#1f3a5f;font-weight:700;border-color:#fff}
+fieldset label:has(:focus-visible){outline:3px solid #4ade80;outline-offset:2px}
+.sl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}
+.sl label{font-size:15px;color:#d3deec}.sl output{float:right;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.sl input{display:block;width:100%;height:44px;margin:0;accent-color:#4ade80}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><div class="in">
+<nav><b>iHaveAnnuities</b><a href="https://github.com/jimzucker/iHaveAnnuities">Source on GitHub</a></nav>
+<div class="hero">
+<div>
+<h1>Know what your annuities are really doing</h1>
+<p>Index-linked annuities and structured notes pay by formula: a cap on the way up, some protection on the way down. iHaveAnnuities works out where each contract stands today and adds up the whole portfolio.</p>
+<div class="act"><a class="btn" href="https://jimzucker.github.io/iHaveAnnuities/">Open the app</a><span>Free. No account.</span></div>
+</div>
+<div>
+<p id="read" aria-live="polite"></p>
+<svg id="c" role="img" aria-label="Contract return plotted against index return"></svg>
+<fieldset><legend>Downside protection</legend>
+<label><input type="radio" name="t" id="t-floor" value="floor">Floor</label>
+<label><input type="radio" name="t" id="t-hard" value="hard" checked>Buffer</label>
+<label><input type="radio" name="t" id="t-soft" value="soft">Barrier</label>
+<label><input type="radio" name="t" id="t-none" value="none">None</label>
+</fieldset>
+<div class="sl">
+<label for="x">Index move <output id="xo"></output><input type="range" id="x" min="-50" max="50" value="-28"></label>
+<label for="f">Protection level <output id="fo"></output><input type="range" id="f" min="0" max="40" value="20"></label>
+<label for="k">Cap <output id="ko"></output><input type="range" id="k" min="5" max="51" value="25"></label>
+<label for="p">Participation <output id="po"></output><input type="range" id="p" min="50" max="150" step="5" value="100"></label>
+</div>
+</div>
+</div>
+</div></header>
+
+<style>
+.lead{color:var(--soft);max-width:62ch;margin:14px 0 30px}
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:8px 40px;padding:18px 0;border-top:1px solid var(--line);align-items:center}
+.row p{color:var(--soft)}
+.bar{display:flex;align-items:center;gap:12px;font-weight:750;font-size:24px;font-variant-numeric:tabular-nums;color:var(--loss)}
+.bar i{height:30px;background:var(--loss);border-radius:0 4px 4px 0}
+@media(max-width:680px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section><div class="in">
+<h2>Same 28% drop, very different losses</h2>
+<p class="lead">Three contracts each quote 20% protection, and one has none. The type matters as much as the number beside it.</p>
+<div class="row"><div><h3>Buffer</h3><p>Absorbs the first 20%. You lose only what is beyond it.</p></div><div class="bar"><i style="width:21.4%"></i>−8%</div></div>
+<div class="row"><div><h3>Floor</h3><p>You lose down to 20%, and never more.</p></div><div class="bar"><i style="width:53.6%"></i>−20%</div></div>
+<div class="row"><div><h3>Barrier</h3><p>Full protection until the index falls past 20%. Then none.</p></div><div class="bar"><i style="width:75%"></i>−28%</div></div>
+<div class="row"><div><h3>No protection</h3><p>You take the whole index loss.</p></div><div class="bar"><i style="width:75%"></i>−28%</div></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px clamp(28px,5vw,72px);margin-top:30px}
+.two p{color:var(--soft);margin-top:4px}
+@media(max-width:680px){.two{grid-template-columns:minmax(0,1fr)}}
+.priv{background:#dcf5e5;color:#12301f}.priv .two p{color:#2f5140}
+</style>
+<section style="border-top:1px solid var(--line)"><div class="in">
+<h2>One view across every issuer</h2>
+<div class="two">
+<div><h3>Portfolio value and return</h3><p>Total value, money-weighted return (XIRR), and gains split into realized and unrealized.</p></div>
+<div><h3>Every contract, explained</h3><p>A payoff chart, yield since purchase, and a plain sentence on what the contract pays.</p></div>
+<div><h3>Upcoming resets</h3><p>See which contracts reset next, whether they run monthly, annually or once at maturity.</p></div>
+<div><h3>Prices after each close</h3><p>S&amp;P 500, Dow, Nasdaq Composite, Nasdaq-100 and Russell 2000, refreshed at 5 PM ET on trading days.</p></div>
+<div><h3>Excel in and out</h3><p>Import and export your tracker as .xlsx, or export a formatted report to share.</p></div>
+<div><h3>Desktop or phone</h3><p>A sortable table on a big screen, cards on a small one. Light and dark.</p></div>
+</div></div></section>
+
+<section class="priv"><div class="in">
+<h2>Your portfolio stays in your browser</h2>
+<div class="two">
+<div><h3>Nothing to sign up for</h3><p>Holdings are saved on your device, not on a server. The app downloads index prices; it does not upload your contracts.</p></div>
+<div><h3>Lock it if you like</h3><p>Turn on AES-256 encryption and unlock with a passphrase, Touch ID or Face ID. It is off until you choose it.</p></div>
+<div><h3>Keep a backup</h3><p>With no server there is no password reset. If you lose both your passphrase and recovery code, the encrypted data is gone, so export an .xlsx copy.</p></div>
+<div><h3>Read the code</h3><p>The source is <a href="https://github.com/jimzucker/iHaveAnnuities">public on GitHub</a>, free for personal, non-commercial use.</p></div>
+</div></div></section>
+
+<style>
+.end{background:var(--navy);color:#fff}.end p{color:#d3deec;margin:14px 0 24px;max-width:56ch}
+footer{background:var(--navy);color:#c3d1e3;font-size:14px;padding-top:0}footer .in{border-top:1px solid #48648a;padding-top:22px}footer p+p{margin-top:8px}
+</style>
+<section class="end"><div class="in">
+<h2>Try it with a sample portfolio</h2>
+<p>Open the app and choose “Load sample portfolio” to see nine example contracts of $10,000 each. Clear it when you are ready to add your own.</p>
+<a class="btn" href="https://jimzucker.github.io/iHaveAnnuities/">Open the app</a>
+</div></section>
+<footer><div class="in">
+<p>For information only, not investment advice. Values are estimates from index levels; your issuer’s statement is the official record. The chart above shows one reset period, before any fees.</p>
+<p>© 2026 <a href="https://github.com/jimzucker">Jim Zucker</a>. All rights reserved.</p>
+</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),svg=$('c');
+// Same rules as app/lib/core/payoff.dart, in percentage points.
+const pay=(x,t,f,cap,part)=>{
+  if(x>=0)return Math.min(cap,x*part/100);
+  if(t==='none')return x;
+  if(f===0)return 0;
+  if(t==='soft')return x>=-f?0:x;
+  if(t==='floor')return Math.max(x,-f);
+  return Math.min(0,x+f);
+};
+const pct=v=>(v>0?'+':v<0?'−':'')+(+Math.abs(v).toFixed(1))+'%';
+const draw=()=>{
+  const t=document.querySelector('[name=t]:checked').value,x=+$('x').value,f=+$('f').value,k=+$('k').value,p=+$('p').value,cap=k>50?Infinity:k;
+  $('f').disabled=t==='none';
+  $('xo').value=pct(x);$('fo').value=t==='none'?'n/a':f+'%';$('ko').value=k>50?'Uncapped':k+'%';$('po').value=p+'%';
+  const y=pay(x,t,f,cap,p);
+  $('read').textContent=x===0?'Index flat: your contract is flat too.':`Index ${x<0?'falls':'rises'} ${Math.abs(x)}%. Your contract ${y<0?'loses':y>0?'gains':'holds at'} ${+Math.abs(y).toFixed(1)}%.`;
+  const W=svg.clientWidth,H=svg.clientHeight,L=48,R=10,T=10,B=26,top=cap===Infinity?Math.max(50,p/2):50;
+  const X=v=>L+(v+50)/100*(W-L-R),Y=v=>T+(top-v)/(top+50)*(H-T-B);
+  let s='';
+  for(const v of[-50,-25,0,25,50]){
+    s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v?'#36547c':'#8fa6c2'}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${pct(v)}</text>`;
+    s+=`<text x="${X(v)}" y="${H-6}" text-anchor="${v===50?'end':v===-50?'start':'middle'}">${pct(v)}</text>`;
+  }
+  const segs=[[]];let prev=null;
+  for(let i=-500;i<=500;i++){const v=i/10,q=pay(v,t,f,cap,p);if(prev!==null&&Math.abs(q-prev)>1)segs.push([]);segs.at(-1).push(`${X(v).toFixed(1)},${Y(q).toFixed(1)}`);prev=q}
+  s+=`<line x1="${X(-50)}" y1="${Y(-50)}" x2="${X(50)}" y2="${Y(50)}" stroke="#a9bdd6" stroke-width="1.5" stroke-dasharray="4 5"/>`;
+  s+=segs.map(a=>`<polyline points="${a.join(' ')}" fill="none" stroke="#4ade80" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
+  s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(x)}" y2="${Y(y)}" stroke="#fff" stroke-width="1.5"/><circle cx="${X(x)}" cy="${Y(y)}" r="8" fill="#fff" stroke="#1f3a5f" stroke-width="3"/>`;
+  s+=`<text x="${L+8}" y="${T+14}" style="fill:#4ade80;font-weight:700">Your contract</text><text x="${L+8}" y="${T+32}">Dashed: the index itself</text>`;
+  svg.innerHTML=s;
+};
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',draw));
+const ro=new ResizeObserver(draw);ro.observe(svg);draw();
+}
+</script>
+</body>
+</html>
